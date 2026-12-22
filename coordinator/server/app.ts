@@ -13,6 +13,7 @@ import { approve, correct, dismiss } from "./decide.ts";
 import { INTENTS } from "./interpret.ts";
 import { type ModelConfig, monthSpend } from "./llm.ts";
 import { ics, label } from "./scheduling.ts";
+import { resetDemo } from "./seed.ts";
 
 declare module "fastify" {
   interface FastifyRequest { user: User; token: string }
@@ -52,6 +53,19 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
     return { status: "ok" };
   });
 
+  // --- shared public demo: refreshes when it has gone quiet or run dry, and cannot be flooded ---
+  let lastSeen = Date.now();
+  let writes = { minute: 0, count: 0 };
+  let resetting: Promise<void> | null = null;
+  if (demo)
+    app.addHook("onRequest", async (request) => {
+      if (request.headers.authorization) lastSeen = Date.now();
+      if (request.method === "GET") return;
+      const minute = Math.floor(Date.now() / 60_000);
+      writes = writes.minute === minute ? { minute, count: writes.count + 1 } : { minute, count: 1 };
+      if (writes.count > 120) throw new UserError("The demo is busy. Try again in a minute.", 429);
+    });
+
   // --- sign-in ---
   const attempts = new Map<string, { count: number; until: number }>();
   app.post("/api/login", async (request) => {
@@ -70,6 +84,9 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
   if (demo)
     app.post("/api/demo-login", async (request) => {
       const { role } = z.object({ role: z.enum(["viewer", "coordinator", "admin"]) }).parse(request.body);
+      const waiting = await one(db, "select 1 from proposals where status = 'pending' limit 1");
+      if (!waiting || Date.now() - lastSeen > 10 * 60_000) await (resetting ??= resetDemo(db).finally(() => { resetting = null; }));
+      lastSeen = Date.now();
       const user = await one<{ id: number }>(db, "select id from users where email = $1", [`${role}@demo.local`]);
       if (!user) throw new UserError("Demo data is missing.", 500);
       return { token: await startSession(db, user.id) };

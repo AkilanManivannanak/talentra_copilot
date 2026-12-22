@@ -65,6 +65,22 @@ Roles: **viewer** looks, **coordinator** handles replies, **admin** also sets th
 
 `npm run mcp` starts an MCP server that can list work and suggest times.
 
+## Putting the demo online
+
+It needs a host that runs Node, so Streamlit Cloud will not work. On Render's free plan, create a Web Service from this repo:
+
+| Field | Value |
+|---|---|
+| Root Directory | `coordinator` |
+| Build Command | `npm ci --include=dev && npm run build` |
+| Start Command | `npm run start:demo` |
+| Instance Type | Free |
+| Environment variable | `DEMO_DATABASE_URL` = a new, empty Postgres database, for example on Neon |
+
+The separate database matters: the built-in one needs about 650 MB of memory, and the free plan has 512 MB. The demo wipes its database, so it refuses to start on one that holds anything else.
+
+The demo is shared and has open sign-in. It holds invented people only, and refreshes when it goes quiet or the queue is empty.
+
 ## Not done yet
 
 - Gmail and Airtable are tested against stand-in servers, not live accounts. Talentra was tested live.
@@ -75,4 +91,4 @@ Roles: **viewer** looks, **coordinator** handles replies, **admin** also sets th
 
 ## Tests
 
-`npm test` runs 30 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.
+`npm test` runs 31 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.

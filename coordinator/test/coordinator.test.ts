@@ -298,6 +298,18 @@ describe("records", () => {
   });
 });
 
+it("gives the next demo visitor a full queue after someone clears it", async () => {
+  const demo = await buildApp({ db, demo: true, env: {} });
+  const enter = async () => (await demo.inject({ method: "POST", url: "/api/demo-login", payload: { role: "admin" } })).json().token as string;
+  const queue = async (token: string) => (await demo.inject({ url: "/api/queue", headers: { authorization: `Bearer ${token}` } })).json();
+  const first = await enter();
+  expect(await queue(first)).toHaveLength(6);
+  for (const item of await queue(first)) await demo.inject({ method: "POST", url: `/api/proposals/${item.id}/dismiss`, headers: { authorization: `Bearer ${first}` }, payload: { version: 1, seconds: 1 } });
+  expect(await queue(first)).toHaveLength(0);
+  expect(await queue(await enter())).toHaveLength(6);
+  await demo.close();
+});
+
 it("rules never read a bare yes as a booking", () => {
   const slots = [{ start: "2027-01-12T15:00:00Z", end: "2027-01-12T15:45:00Z" }];
   for (const text of ["Yes!", "Sounds good", "ok", "Works for me"]) expect(interpret(text, slots, "America/New_York").intent).toBe("unclear");

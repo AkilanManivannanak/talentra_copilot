@@ -29,7 +29,7 @@ function SignIn() {
         <div className="roles">
           <button className="primary" onClick={() => enter("/api/demo-login", { role: "admin" })}>Open the demo</button>
           <button onClick={() => enter("/api/demo-login", { role: "viewer" })}>View only</button>
-          <small>Invented people. Nothing is sent.</small>
+          <small>Invented people, nothing is sent. The demo is shared, so do not enter real details.</small>
         </div>
       ) : demo === false ? (
         <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); void enter("/api/login", { email: f.get("email"), password: f.get("password") }); }}>

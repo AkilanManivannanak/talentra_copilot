@@ -8,6 +8,7 @@
     "dev": "concurrently -k \"npm:dev:server\" \"vite\"",
     "dev:server": "DEMO_MODE=1 tsx watch server/index.ts",
     "demo": "vite build && DEMO_MODE=1 tsx server/index.ts",
+    "start:demo": "DEMO_MODE=1 HOST=0.0.0.0 tsx server/index.ts",
     "start": "tsx --env-file-if-exists=.env server/index.ts",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
