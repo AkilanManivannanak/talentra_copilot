@@ -39,12 +39,34 @@ class FakeVectorStore:
         alice_score = 0.8 if "Python" in query else 0.75
         bob_score = 0.25 if "Python" in query else 0.2
         return {
-            "c1": [{"content": "Built FastAPI RAG service.", "snippet": "Built FastAPI RAG service.",
-                    "metadata": {"document_id": "d1", "filename": "alice.pdf", "entity_id": "c1",
-                                 "entity_name": "Alice", "chunk_id": "d1:0"}, "score": alice_score}],
-            "c2": [{"content": "General software engineer profile.", "snippet": "General software engineer profile.",
-                    "metadata": {"document_id": "d2", "filename": "bob.pdf", "entity_id": "c2",
-                                 "entity_name": "Bob", "chunk_id": "d2:0"}, "score": bob_score}],
+            "c1": [
+                {
+                    "content": "Built FastAPI RAG service.",
+                    "snippet": "Built FastAPI RAG service.",
+                    "metadata": {
+                        "document_id": "d1",
+                        "filename": "alice.pdf",
+                        "entity_id": "c1",
+                        "entity_name": "Alice",
+                        "chunk_id": "d1:0",
+                    },
+                    "score": alice_score,
+                }
+            ],
+            "c2": [
+                {
+                    "content": "General software engineer profile.",
+                    "snippet": "General software engineer profile.",
+                    "metadata": {
+                        "document_id": "d2",
+                        "filename": "bob.pdf",
+                        "entity_id": "c2",
+                        "entity_name": "Bob",
+                        "chunk_id": "d2:0",
+                    },
+                    "score": bob_score,
+                }
+            ],
         }
 
     def search_grouped(self, *, query: str, per_entity_k: int = 2, filters=None, fetch_k: int = 200):

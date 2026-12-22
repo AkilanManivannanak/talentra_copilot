@@ -23,6 +23,7 @@ Run:
     python scripts/benchmark.py
     python scripts/benchmark.py --assert   # regression gate used by CI
 """
+
 from __future__ import annotations
 
 import argparse
@@ -266,8 +267,14 @@ def main() -> None:
             "| Operation | p50 (ms) | p95 (ms) | p99 (ms) |",
             "|---|---|---|---|",
         ]
-        for key in ("evaluate_cold", "evaluate_warm_cache_hit", "copilot_cold", "copilot_warm_cache_hit",
-                    "candidate_upload_batch", "role_create"):
+        for key in (
+            "evaluate_cold",
+            "evaluate_warm_cache_hit",
+            "copilot_cold",
+            "copilot_warm_cache_hit",
+            "candidate_upload_batch",
+            "role_create",
+        ):
             row = latency[key]
             lines.append(f"| {key.replace('_', ' ')} | {row['p50']} | {row['p95']} | {row['p99']} |")
         lines += [

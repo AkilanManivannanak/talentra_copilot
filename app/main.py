@@ -31,9 +31,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.services = services
     # Compiled once: building the graph binds the live services, and the checkpointer
     # holds parked runs awaiting recruiter approval for the process lifetime.
-    app.state.agentic = AgenticRunner(
-        services, interrupt_before_ats=settings.agentic_interrupt_before_ats
-    ) if settings.agentic_enabled else None
+    app.state.agentic = (
+        AgenticRunner(services, interrupt_before_ats=settings.agentic_interrupt_before_ats)
+        if settings.agentic_enabled
+        else None
+    )
 
     if settings.prewarm_models and settings.redact_pii_on_ingest:
         # Daemon thread: startup must not block on model construction, and a failure to

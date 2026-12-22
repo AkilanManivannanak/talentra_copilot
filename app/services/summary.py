@@ -11,7 +11,9 @@ class SummaryService:
     def __init__(self, *, chat_model: str = "local-rule-based", openai_api_key: str = "") -> None:
         self._mode = "local"
 
-    def candidate_summary(self, *, role: RoleRecord, candidate_name: str, assessments: Sequence[RequirementAssessment]) -> str:
+    def candidate_summary(
+        self, *, role: RoleRecord, candidate_name: str, assessments: Sequence[RequirementAssessment]
+    ) -> str:
         if not assessments:
             return f"{candidate_name} could not be evaluated because no role requirements were available."
 
@@ -19,7 +21,11 @@ class SummaryService:
         covered = [a for a in assessments if a.covered]
         missing = [a.requirement.text for a in assessments if not a.covered][:2]
 
-        strength_bits = [f"{assessment.requirement.text} ({assessment.score:.2f})" for assessment in strongest if assessment.score > 0]
+        strength_bits = [
+            f"{assessment.requirement.text} ({assessment.score:.2f})"
+            for assessment in strongest
+            if assessment.score > 0
+        ]
         if covered:
             opener = f"{candidate_name} matches {len(covered)} of {len(assessments)} tracked requirements for {role.title}."
         else:
@@ -29,10 +35,16 @@ class SummaryService:
             if strength_bits
             else "Strongest signals were weak or ambiguous in the ingested resume evidence."
         )
-        gap_sentence = f"Main gaps: {'; '.join(missing)}." if missing else "No major gaps were detected from the retrieved evidence."
+        gap_sentence = (
+            f"Main gaps: {'; '.join(missing)}."
+            if missing
+            else "No major gaps were detected from the retrieved evidence."
+        )
         return " ".join([opener, evidence_sentence, gap_sentence])
 
-    def answer_question(self, *, question: str, citations: Sequence[Evidence], role_name: str) -> CopilotAnswerResponse:
+    def answer_question(
+        self, *, question: str, citations: Sequence[Evidence], role_name: str
+    ) -> CopilotAnswerResponse:
         reasoning_trace = [
             f"Retrieved {len(citations)} evidence chunk(s).",
             f"Used local lexical retrieval and rule-based synthesis for role: {role_name}.",
@@ -48,7 +60,9 @@ class SummaryService:
         for citation in citations:
             by_entity[citation.entity_name].append(citation)
 
-        ranked_entities = sorted(by_entity.items(), key=lambda item: mean(c.score for c in item[1]), reverse=True)
+        ranked_entities = sorted(
+            by_entity.items(), key=lambda item: mean(c.score for c in item[1]), reverse=True
+        )
         summaries = []
         for entity_name, entity_evidence in ranked_entities[:3]:
             top = sorted(entity_evidence, key=lambda item: item.score, reverse=True)[:2]
@@ -57,4 +71,6 @@ class SummaryService:
             summaries.append(f"{entity_name} ({avg_score:.2f}): {snippets}")
 
         answer = f"Grounded findings for '{question}': " + " ".join(summaries)
-        return CopilotAnswerResponse(answer=answer, citations=list(citations), reasoning_trace=reasoning_trace)
+        return CopilotAnswerResponse(
+            answer=answer, citations=list(citations), reasoning_trace=reasoning_trace
+        )

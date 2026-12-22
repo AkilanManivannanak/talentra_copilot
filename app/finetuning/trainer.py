@@ -4,6 +4,7 @@ LoRA / QLoRA fine-tuning wrapper using HuggingFace PEFT + TRL.
 Supports: Mistral-7B, Phi-3-mini, Llama-3, or any causal LM.
 Falls back gracefully when GPU / transformers are unavailable.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -71,7 +72,11 @@ class LoRATrainer:
     def _check_deps(self) -> bool:
         """Availability is a package question, so ask the import system rather than
         importing the packages themselves — importing transformers costs seconds."""
-        missing = [name for name in ("transformers", "peft", "trl", "datasets") if importlib.util.find_spec(name) is None]
+        missing = [
+            name
+            for name in ("transformers", "peft", "trl", "datasets")
+            if importlib.util.find_spec(name) is None
+        ]
         if missing:
             logger.warning(
                 "Fine-tuning dependencies not available: %s. Install with: "
@@ -136,8 +141,11 @@ class LoRATrainer:
         args = TrainingArguments(
             output_dir=str(self.output_dir),
             report_to="none",
-            **{k: v for k, v in self.training_args.items()
-               if k not in ("fp16", "bf16") or torch.cuda.is_available()},
+            **{
+                k: v
+                for k, v in self.training_args.items()
+                if k not in ("fp16", "bf16") or torch.cuda.is_available()
+            },
         )
 
         self._trainer = SFTTrainer(
@@ -169,6 +177,7 @@ class LoRATrainer:
             return None
         from peft import PeftModel
         from transformers import AutoModelForCausalLM, AutoTokenizer
+
         tokenizer = AutoTokenizer.from_pretrained(str(adapter_path))
         base = AutoModelForCausalLM.from_pretrained(self.base_model, trust_remote_code=True)
         model = PeftModel.from_pretrained(base, str(adapter_path))

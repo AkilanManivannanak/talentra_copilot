@@ -4,6 +4,7 @@ The dense backends (LSA, sentence-transformers) are exercised end-to-end by
 `eval/harness.py`. These tests pin the *fusion* behaviour, which is where the subtle
 bugs live and which must not depend on a model being installed.
 """
+
 import tempfile
 from pathlib import Path
 
@@ -58,8 +59,11 @@ def index(retriever, docs):
         retriever.add_document(
             text=text,
             metadata_base={
-                "document_id": doc_id, "entity_type": "candidate", "entity_id": doc_id,
-                "entity_name": doc_id, "filename": f"{doc_id}.txt",
+                "document_id": doc_id,
+                "entity_type": "candidate",
+                "entity_id": doc_id,
+                "entity_name": doc_id,
+                "filename": f"{doc_id}.txt",
             },
         )
 

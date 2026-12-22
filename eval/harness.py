@@ -26,6 +26,7 @@ Run:
     python eval/harness.py --ablation            # lexical vs dense vs hybrid vs +rerank
     python eval/harness.py --mode hybrid --k 5
 """
+
 from __future__ import annotations
 
 import argparse
@@ -50,14 +51,15 @@ RELEVANT_THRESHOLD = 2  # relevance >= 2 counts as "relevant" for binary metrics
 # Metrics
 # ---------------------------------------------------------------------------
 
+
 def dcg(gains: Sequence[float]) -> float:
     return sum(gain / math.log2(position + 2) for position, gain in enumerate(gains))
 
 
 def ndcg_at_k(ranked_relevances: Sequence[int], k: int) -> float:
     """Standard nDCG with the 2^rel - 1 gain function."""
-    gains = [(2 ** rel) - 1 for rel in ranked_relevances[:k]]
-    ideal = [(2 ** rel) - 1 for rel in sorted(ranked_relevances, reverse=True)[:k]]
+    gains = [(2**rel) - 1 for rel in ranked_relevances[:k]]
+    ideal = [(2**rel) - 1 for rel in sorted(ranked_relevances, reverse=True)[:k]]
     ideal_dcg = dcg(ideal)
     return dcg(gains) / ideal_dcg if ideal_dcg else 0.0
 
@@ -110,6 +112,7 @@ def kendall_tau(produced: Sequence[float], ideal: Sequence[float]) -> float:
 # ---------------------------------------------------------------------------
 # Runner
 # ---------------------------------------------------------------------------
+
 
 def _build_container(mode: str, rerank: bool, data_dir: str):
     os.environ["DATA_DIR"] = data_dir
@@ -173,8 +176,7 @@ def evaluate_config(
                 )
                 query_latencies.append((time.perf_counter() - started) * 1000)
                 scores = [
-                    (cid, max((hit["score"] for hit in grouped.get(cid, [])), default=0.0))
-                    for cid in pool
+                    (cid, max((hit["score"] for hit in grouped.get(cid, [])), default=0.0)) for cid in pool
                 ]
 
                 scores.sort(key=lambda item: item[1], reverse=True)
@@ -271,8 +273,10 @@ def main() -> None:
 
     ndcg_label = f"nDCG@{args.k}"
     recall_label = f"Recall@{args.k}"
-    header = (f"{'configuration':<24}{ndcg_label:>10}{'P@3':>9}"
-              f"{recall_label:>11}{'MRR':>9}{'tau':>9}{'p95 ms':>10}")
+    header = (
+        f"{'configuration':<24}{ndcg_label:>10}{'P@3':>9}"
+        f"{recall_label:>11}{'MRR':>9}{'tau':>9}{'p95 ms':>10}"
+    )
     print("\n" + header)
     print("-" * len(header))
     for result in results:

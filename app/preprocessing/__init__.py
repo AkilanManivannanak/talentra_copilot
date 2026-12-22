@@ -1,4 +1,5 @@
 """Preprocessing pipeline for resume and JD text."""
+
 from .cleaner import clean_text
 from .dates import parse_tenure
 from .pii import redact_pii
@@ -30,6 +31,7 @@ def warm_models() -> dict[str, float]:
     redact_pii(sample)
     timings["presidio_ms"] = round((time.perf_counter() - started) * 1000, 1)
     return timings
+
 
 __all__ = [
     "clean_text",

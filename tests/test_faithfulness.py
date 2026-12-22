@@ -3,8 +3,9 @@ from app.services.faithfulness import FaithfulnessScorer, split_sentences
 
 
 def evidence(snippet: str, name: str = "Alice") -> Evidence:
-    return Evidence(document_id="d1", filename="a.pdf", entity_id="c1",
-                    entity_name=name, snippet=snippet, score=0.9)
+    return Evidence(
+        document_id="d1", filename="a.pdf", entity_id="c1", entity_name=name, snippet=snippet, score=0.9
+    )
 
 
 def test_supported_sentence_scores_high():
@@ -31,8 +32,10 @@ def test_unsupported_claim_is_caught():
 def test_mixed_answer_scores_between():
     scorer = FaithfulnessScorer()
     report = scorer.score(
-        answer=("Alice built FastAPI services and deployed them with Docker. "
-                "She also holds a private pilot licence."),
+        answer=(
+            "Alice built FastAPI services and deployed them with Docker. "
+            "She also holds a private pilot licence."
+        ),
         citations=[evidence("Built FastAPI services and deployed them with Docker on AWS.")],
     )
     assert 0.0 < report.faithfulness < 1.0

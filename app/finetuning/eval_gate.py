@@ -19,6 +19,7 @@ This version requires a model in the loop:
 If transformers/peft are not installed, or no adapter path is supplied, the gate refuses
 to promote and says so. It does not silently "pass".
 """
+
 from __future__ import annotations
 
 import json
@@ -66,8 +67,12 @@ def _score_groundedness(answers: Sequence[str], prompts: Sequence[dict]) -> floa
     scores = []
     for answer, prompt in zip(answers, prompts, strict=False):
         citation = Evidence(
-            document_id="eval", filename="eval.txt", entity_id="eval",
-            entity_name=prompt["candidate_name"], snippet=prompt["evidence"], score=1.0,
+            document_id="eval",
+            filename="eval.txt",
+            entity_id="eval",
+            entity_name=prompt["candidate_name"],
+            snippet=prompt["evidence"],
+            score=1.0,
         )
         scores.append(scorer.score(answer=answer, citations=[citation]).faithfulness)
     return round(mean(scores), 4) if scores else 0.0
@@ -104,7 +109,7 @@ def _generate(model_path: str | None, base_model: str, prompts: Sequence[dict]) 
         with torch.no_grad():
             generated = model.generate(**inputs, max_new_tokens=120, do_sample=False)
         answers.append(
-            tokenizer.decode(generated[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+            tokenizer.decode(generated[0][inputs["input_ids"].shape[1] :], skip_special_tokens=True).strip()
         )
     return answers
 

@@ -7,6 +7,7 @@ Usage:
     python scripts/generate_training_data.py --seed eval/demo_seed.json --out data/finetune/train.jsonl
     python scripts/generate_training_data.py --feedback data/ats_feedback.json
 """
+
 from __future__ import annotations
 
 import argparse

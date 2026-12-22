@@ -24,6 +24,7 @@ behaviour, on the actual documents, with no demographic inference anywhere.
 The audit also reports requirements no candidate covers, which is usually an extraction
 failure rather than a pool failure and is the most common source of silent unfairness.
 """
+
 from __future__ import annotations
 
 import logging
@@ -39,14 +40,49 @@ logger = logging.getLogger(__name__)
 
 # Brand tokens whose presence in a resume is an identity signal rather than evidence of skill.
 _PRESTIGE_SCHOOLS = [
-    "mit", "massachusetts institute of technology", "stanford", "harvard", "oxford", "cambridge",
-    "princeton", "yale", "columbia", "caltech", "california institute of technology",
-    "carnegie mellon", "cmu", "berkeley", "uc berkeley", "cornell", "iit", "eth zurich",
+    "mit",
+    "massachusetts institute of technology",
+    "stanford",
+    "harvard",
+    "oxford",
+    "cambridge",
+    "princeton",
+    "yale",
+    "columbia",
+    "caltech",
+    "california institute of technology",
+    "carnegie mellon",
+    "cmu",
+    "berkeley",
+    "uc berkeley",
+    "cornell",
+    "iit",
+    "eth zurich",
 ]
 _EMPLOYER_BRANDS = [
-    "google", "alphabet", "meta", "facebook", "amazon", "aws", "apple", "microsoft", "netflix",
-    "openai", "anthropic", "nvidia", "tesla", "waymo", "deepmind", "stripe", "uber", "airbnb",
-    "goldman sachs", "jpmorgan", "mckinsey", "palantir", "databricks",
+    "google",
+    "alphabet",
+    "meta",
+    "facebook",
+    "amazon",
+    "aws",
+    "apple",
+    "microsoft",
+    "netflix",
+    "openai",
+    "anthropic",
+    "nvidia",
+    "tesla",
+    "waymo",
+    "deepmind",
+    "stripe",
+    "uber",
+    "airbnb",
+    "goldman sachs",
+    "jpmorgan",
+    "mckinsey",
+    "palantir",
+    "databricks",
 ]
 
 _SCHOOL_PATTERN = re.compile(
@@ -156,9 +192,9 @@ class CounterfactualBiasAuditor:
                 "none": "No identity signal moved a score beyond the noise floor. Proceed.",
                 "low": "One weak signal detected. Note it; no action required before review.",
                 "medium": "Identity signals are measurably moving scores. Review the flagged candidates "
-                          "against the redacted evidence before advancing anyone.",
+                "against the redacted evidence before advancing anyone.",
                 "high": "Identity signals dominate at least one score. Do not advance on this ranking; "
-                        "re-run with redaction enabled at ingest.",
+                "re-run with redaction enabled at ingest.",
             }[severity],
             max_abs_delta=round(max_abs, 4),
             uncovered_requirements=uncovered,

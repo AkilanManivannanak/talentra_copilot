@@ -39,9 +39,11 @@ CANDIDATES = [
 
 
 def main() -> None:
-    Path('eval/demo_seed.json').write_text(json.dumps({"role": ROLE, "candidates": CANDIDATES}, indent=2), encoding='utf-8')
-    print('Wrote eval/demo_seed.json')
+    Path("eval/demo_seed.json").write_text(
+        json.dumps({"role": ROLE, "candidates": CANDIDATES}, indent=2), encoding="utf-8"
+    )
+    print("Wrote eval/demo_seed.json")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

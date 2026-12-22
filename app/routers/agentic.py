@@ -73,7 +73,9 @@ async def interview_kit(
     evaluation = services.ranking.evaluate_role(role_id=role_id, candidate_ids=[candidate_id])
     top_evidence = []
     if evaluation.candidates:
-        for assessment in sorted(evaluation.candidates[0].assessments, key=lambda a: a.score, reverse=True)[:3]:
+        for assessment in sorted(evaluation.candidates[0].assessments, key=lambda a: a.score, reverse=True)[
+            :3
+        ]:
             top_evidence.extend(assessment.evidence[:1])
 
     questions = InterviewerAgent().generate_questions(

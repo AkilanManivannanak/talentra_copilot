@@ -9,6 +9,7 @@ measures how much each candidate's score depends on identity signals (school, em
 name) by re-scoring the resume with those signals redacted. This class exists so the
 graph has a consistent agent-shaped seam; it holds no scoring logic of its own.
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence

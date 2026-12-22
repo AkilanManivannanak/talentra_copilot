@@ -2,6 +2,7 @@
 
 An eval harness whose metrics are themselves unverified is not evidence of anything.
 """
+
 import json
 import math
 from pathlib import Path
@@ -22,7 +23,9 @@ def test_ndcg_matches_a_hand_computed_value():
     # ideal = [3, 1, 0]; idcg = 3 + 1/log2(3) + 0 = 3 + 0.63093
     dcg = 3 + 0 + 1 / math.log2(4)
     idcg = 3 + 1 / math.log2(3)
-    assert ndcg_at_k([2, 0, 1], 3) == round(dcg / idcg, 10) or abs(ndcg_at_k([2, 0, 1], 3) - dcg / idcg) < 1e-9
+    assert (
+        ndcg_at_k([2, 0, 1], 3) == round(dcg / idcg, 10) or abs(ndcg_at_k([2, 0, 1], 3) - dcg / idcg) < 1e-9
+    )
 
 
 def test_precision_counts_only_relevance_two_and_above():
@@ -75,8 +78,9 @@ def test_labels_are_not_derivable_from_the_visible_prose_alone():
         # banning the domain rather than the leak.
         for leak in ("grade:", "profile:", "capability:", "judgement:", "label:", "rel="):
             assert leak not in text, f"{candidate['id']} leaks its label into the prose"
-        assert not any(marker in text for marker in ("strong)", "clear)", "weak)", "none)")), \
-            f"{candidate['id']} appears to annotate its own grade"
+        assert not any(
+            marker in text for marker in ("strong)", "clear)", "weak)", "none)")
+        ), f"{candidate['id']} appears to annotate its own grade"
 
     phrasings: dict[tuple[str, int], set[str]] = {}
     for candidate in labels["candidates"]:

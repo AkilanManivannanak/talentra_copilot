@@ -32,9 +32,7 @@ class RankingService:
             return grouped_search(
                 query=query, per_entity_k=per_entity_k, filters={"entity_type": "candidate"}
             )
-        hits = self._vectorstore.search(
-            query=query, k=200, filters={"entity_type": "candidate"}, fetch_k=200
-        )
+        hits = self._vectorstore.search(query=query, k=200, filters={"entity_type": "candidate"}, fetch_k=200)
         grouped: dict[str, list] = {}
         for hit in hits:
             entity_id = hit.get("metadata", {}).get("entity_id")
@@ -116,7 +114,9 @@ class RankingService:
             total_weight = sum(a.requirement.weight for a in assessments) or 1.0
             overall_score = sum(weighted_scores) / total_weight
             matched = sum(1 for a in assessments if a.covered)
-            summary = self._summary.candidate_summary(role=role, candidate_name=candidate.name, assessments=assessments)
+            summary = self._summary.candidate_summary(
+                role=role, candidate_name=candidate.name, assessments=assessments
+            )
             evaluations.append(
                 CandidateEvaluation(
                     candidate_id=candidate.id,

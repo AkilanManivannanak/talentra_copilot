@@ -1,4 +1,5 @@
 """Resume and JD section detection using regex heuristics."""
+
 from __future__ import annotations
 
 import re
@@ -6,22 +7,25 @@ from dataclasses import dataclass
 
 # Ordered list of (section_label, list_of_keywords_that_trigger_it)
 SECTION_PATTERNS: list[tuple[str, list[str]]] = [
-    ("CONTACT",      ["contact", "personal info", "personal details"]),
-    ("SUMMARY",      ["summary", "objective", "profile", "about me", "overview"]),
-    ("EXPERIENCE",   ["experience", "work history", "employment", "career", "positions held"]),
-    ("EDUCATION",    ["education", "academic", "qualifications", "degrees", "schooling"]),
-    ("SKILLS",       ["skills", "technical skills", "competencies", "technologies", "tools", "expertise"]),
+    ("CONTACT", ["contact", "personal info", "personal details"]),
+    ("SUMMARY", ["summary", "objective", "profile", "about me", "overview"]),
+    ("EXPERIENCE", ["experience", "work history", "employment", "career", "positions held"]),
+    ("EDUCATION", ["education", "academic", "qualifications", "degrees", "schooling"]),
+    ("SKILLS", ["skills", "technical skills", "competencies", "technologies", "tools", "expertise"]),
     ("CERTIFICATIONS", ["certif", "accreditation", "license"]),
-    ("PROJECTS",     ["projects", "portfolio", "case studies", "selected work"]),
+    ("PROJECTS", ["projects", "portfolio", "case studies", "selected work"]),
     ("PUBLICATIONS", ["publication", "papers", "research", "patents"]),
-    ("LANGUAGES",    ["languages", "spoken"]),
-    ("AWARDS",       ["awards", "honors", "achievements", "recognition"]),
+    ("LANGUAGES", ["languages", "spoken"]),
+    ("AWARDS", ["awards", "honors", "achievements", "recognition"]),
     ("REQUIREMENTS", ["requirements", "qualifications required", "must have", "responsibilities"]),
 ]
 
 # Build a compiled pattern for each section
 _COMPILED: list[tuple[str, re.Pattern]] = [
-    (label, re.compile(r"(?i)^\s*(" + "|".join(re.escape(kw) for kw in kws) + r")\s*[:\-]?\s*$", re.MULTILINE))
+    (
+        label,
+        re.compile(r"(?i)^\s*(" + "|".join(re.escape(kw) for kw in kws) + r")\s*[:\-]?\s*$", re.MULTILINE),
+    )
     for label, kws in SECTION_PATTERNS
 ]
 
@@ -29,8 +33,8 @@ _COMPILED: list[tuple[str, re.Pattern]] = [
 @dataclass
 class Section:
     label: str
-    start: int        # char offset in original text
-    end: int          # char offset (exclusive)
+    start: int  # char offset in original text
+    end: int  # char offset (exclusive)
     text: str
 
 

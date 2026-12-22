@@ -1,4 +1,5 @@
 """ScreenerAgent: hard filter on must-have requirements, before the expensive ranking pass."""
+
 from __future__ import annotations
 
 import re
@@ -10,10 +11,43 @@ from app.models.schemas import CandidateRecord, Requirement, ScreenResult
 from .base import BaseAgent
 
 _STOP = {
-    "and", "or", "the", "a", "an", "of", "in", "with", "for", "to", "on", "at", "is", "are",
-    "experience", "experienced", "knowledge", "skills", "skill", "ability", "strong", "must",
-    "have", "required", "require", "requires", "minimum", "least", "years", "year", "plus",
-    "demonstrated", "proficient", "proficiency", "familiar", "familiarity", "working",
+    "and",
+    "or",
+    "the",
+    "a",
+    "an",
+    "of",
+    "in",
+    "with",
+    "for",
+    "to",
+    "on",
+    "at",
+    "is",
+    "are",
+    "experience",
+    "experienced",
+    "knowledge",
+    "skills",
+    "skill",
+    "ability",
+    "strong",
+    "must",
+    "have",
+    "required",
+    "require",
+    "requires",
+    "minimum",
+    "least",
+    "years",
+    "year",
+    "plus",
+    "demonstrated",
+    "proficient",
+    "proficiency",
+    "familiar",
+    "familiarity",
+    "working",
 }
 
 
@@ -128,8 +162,7 @@ class ScreenerAgent(BaseAgent):
                     grouped.setdefault(entity_id, []).append(hit)
 
         scores = {
-            entity_id: max((hit["score"] for hit in hits), default=0.0)
-            for entity_id, hits in grouped.items()
+            entity_id: max((hit["score"] for hit in hits), default=0.0) for entity_id, hits in grouped.items()
         }
         texts = {
             entity_id: " ".join(hit.get("content", "") for hit in hits).lower()
@@ -188,8 +221,4 @@ class ScreenerAgent(BaseAgent):
         appear literally in a resume that says "five years" — matching on it is noise.
         """
         tokens = re.findall(r"[a-zA-Z0-9+#./-]+", requirement.lower())
-        return {
-            token
-            for token in tokens
-            if token not in _STOP and len(token) > 1 and not token[0].isdigit()
-        }
+        return {token for token in tokens if token not in _STOP and len(token) > 1 and not token[0].isdigit()}

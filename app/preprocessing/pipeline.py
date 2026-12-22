@@ -1,4 +1,5 @@
 """Unified preprocessing pipeline: clean → detect sections → extract skills → redact PII → parse dates."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -14,6 +15,7 @@ from .skills import extract_skills
 @dataclass
 class PreprocessedDocument:
     """Output of the full preprocessing pipeline."""
+
     raw_text: str
     cleaned_text: str
     redacted_text: str
@@ -29,9 +31,7 @@ class PreprocessedDocument:
             "cleaned_text": self.cleaned_text,
             "redacted_text": self.redacted_text,
             "pii_types_found": self.pii_types_found,
-            "sections": [
-                {"label": s.label, "text": s.text[:500]} for s in self.sections
-            ],
+            "sections": [{"label": s.label, "text": s.text[:500]} for s in self.sections],
             "skills": self.skills,
             "tenures": self.tenures,
             "total_years_experience": self.total_years_experience,

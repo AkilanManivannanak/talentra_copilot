@@ -6,6 +6,7 @@ Generate fine-tuning training data from:
 
 Output: JSONL in chat format for SFT (supervised fine-tuning).
 """
+
 from __future__ import annotations
 
 import json
@@ -57,7 +58,7 @@ def generate_from_seed(seed_path: str | Path) -> list[dict]:
 
     # Ranking question examples
     for i, winner in enumerate(candidates):
-        for loser in candidates[i + 1:]:
+        for loser in candidates[i + 1 :]:
             w_name = _filename_to_name(winner["filename"])
             l_name = _filename_to_name(loser["filename"])
             user = (
@@ -107,9 +108,8 @@ def generate_from_ats_feedback(feedback_records: list[dict]) -> list[dict]:
                 f"Role: {acc.get('role_title', '')}\n"
                 f"Should we move forward with {acc['candidate_name']} or {rej['candidate_name']}?"
             )
-            assistant = (
-                f"Move forward with {acc['candidate_name']}. "
-                + (f"Recruiter notes: {acc.get('notes', '')}." if acc.get("notes") else "")
+            assistant = f"Move forward with {acc['candidate_name']}. " + (
+                f"Recruiter notes: {acc.get('notes', '')}." if acc.get("notes") else ""
             )
             examples.append(_make_sft_example(user, assistant))
 

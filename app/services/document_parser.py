@@ -110,11 +110,7 @@ def _is_contact_noise_line(line: str) -> bool:
     stripped = line.strip()
     if not stripped:
         return True
-    marker_count = sum(
-        1
-        for pattern in (_EMAIL_RE, _URL_RE, _PHONE_RE)
-        if pattern.search(stripped)
-    )
+    marker_count = sum(1 for pattern in (_EMAIL_RE, _URL_RE, _PHONE_RE) if pattern.search(stripped))
     lower = stripped.lower()
     if any(token in lower for token in ("linkedin", "github", "portfolio")):
         marker_count += 1

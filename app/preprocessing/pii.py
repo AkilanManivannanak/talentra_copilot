@@ -1,4 +1,5 @@
 """PII redaction using Microsoft Presidio with regex fallback."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -9,21 +10,27 @@ from functools import lru_cache
 # Regex fallbacks (always available)
 # ---------------------------------------------------------------------------
 _PII_PATTERNS: list[tuple[str, re.Pattern, str]] = [
-    ("email",    re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"), "<EMAIL>"),
-    ("phone",    re.compile(r"(\+?\d[\d\s\-\(\)]{7,}\d)"), "<PHONE>"),
-    ("ssn",      re.compile(r"\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b"), "<SSN>"),
-    ("zip_us",   re.compile(r"\b\d{5}(?:-\d{4})?\b"), "<ZIP>"),
+    ("email", re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"), "<EMAIL>"),
+    ("phone", re.compile(r"(\+?\d[\d\s\-\(\)]{7,}\d)"), "<PHONE>"),
+    ("ssn", re.compile(r"\b\d{3}[-\s]?\d{2}[-\s]?\d{4}\b"), "<SSN>"),
+    ("zip_us", re.compile(r"\b\d{5}(?:-\d{4})?\b"), "<ZIP>"),
     ("linkedin", re.compile(r"linkedin\.com/in/[a-zA-Z0-9\-_/]+"), "<LINKEDIN>"),
-    ("github",   re.compile(r"github\.com/[a-zA-Z0-9\-_/]+"), "<GITHUB>"),
-    ("url",      re.compile(r"https?://[^\s]+"), "<URL>"),
+    ("github", re.compile(r"github\.com/[a-zA-Z0-9\-_/]+"), "<GITHUB>"),
+    ("url", re.compile(r"https?://[^\s]+"), "<URL>"),
 ]
 
 
 # Entity types Presidio is allowed to flag. DATE_TIME is excluded on purpose: tenure
 # dates are load-bearing evidence for the ranker, and redacting them destroys signal.
 _PRESIDIO_ENTITIES = [
-    "PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER", "US_SSN", "CREDIT_CARD",
-    "IP_ADDRESS", "URL", "LOCATION",
+    "PERSON",
+    "EMAIL_ADDRESS",
+    "PHONE_NUMBER",
+    "US_SSN",
+    "CREDIT_CARD",
+    "IP_ADDRESS",
+    "URL",
+    "LOCATION",
 ]
 
 
@@ -32,6 +39,7 @@ def _load_presidio():
     """Try to load Presidio AnalyzerEngine; return None if not installed."""
     try:
         from presidio_analyzer import AnalyzerEngine  # type: ignore
+
         engine = AnalyzerEngine()
         return engine
     except Exception:

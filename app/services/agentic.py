@@ -1,4 +1,5 @@
 """Runner that owns the compiled hiring graph and the lifecycle of interrupted runs."""
+
 from __future__ import annotations
 
 import logging
@@ -64,9 +65,13 @@ class AgenticRunner:
             route_taken=final.get("route", "done"),
             nodes_executed=final.get("nodes_executed", []),
             screening=[ScreenResult.model_validate(item) for item in final.get("screening", [])],
-            evaluation=EvaluateRoleResponse.model_validate(final["evaluation"]) if final.get("evaluation") else None,
+            evaluation=EvaluateRoleResponse.model_validate(final["evaluation"])
+            if final.get("evaluation")
+            else None,
             answer=CopilotAnswerResponse.model_validate(final["answer"]) if final.get("answer") else None,
-            bias_audit=BiasAuditReport.model_validate(final["bias_audit"]) if final.get("bias_audit") else None,
+            bias_audit=BiasAuditReport.model_validate(final["bias_audit"])
+            if final.get("bias_audit")
+            else None,
             interrupted_before="ats_update" if interrupted else None,
             pending_ats_action=request.ats_action if interrupted else None,
             errors=final.get("errors", []),

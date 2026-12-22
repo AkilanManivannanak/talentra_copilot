@@ -186,9 +186,13 @@ class MetadataStore:
             if skills is not None:
                 raw["skills"] = sorted(set(raw.get("skills", [])) | set(skills))
             if pii_types_redacted is not None:
-                raw["pii_types_redacted"] = sorted(set(raw.get("pii_types_redacted", [])) | set(pii_types_redacted))
+                raw["pii_types_redacted"] = sorted(
+                    set(raw.get("pii_types_redacted", [])) | set(pii_types_redacted)
+                )
             if total_years_experience is not None:
-                raw["total_years_experience"] = max(raw.get("total_years_experience", 0.0), total_years_experience)
+                raw["total_years_experience"] = max(
+                    raw.get("total_years_experience", 0.0), total_years_experience
+                )
             self._save()
             return CandidateRecord.model_validate(self._with_defaults(raw))
 
@@ -233,15 +237,21 @@ class MetadataStore:
         return CandidateRecord.model_validate(self._with_defaults(raw))
 
     def list_candidates(self) -> list[CandidateRecord]:
-        return [CandidateRecord.model_validate(self._with_defaults(item)) for item in self._state["candidates"]]
+        return [
+            CandidateRecord.model_validate(self._with_defaults(item)) for item in self._state["candidates"]
+        ]
 
     def remove_candidate_if_orphaned(self, candidate_id: str) -> None:
         with self._lock:
             raw = self._index["candidates"].get(candidate_id)
             if raw is None or raw.get("document_ids"):
                 return
-            self._state["candidates"] = [row for row in self._state["candidates"] if row["id"] != candidate_id]
-            self._state["notes"] = [note for note in self._state["notes"] if note.get("candidate_id") != candidate_id]
+            self._state["candidates"] = [
+                row for row in self._state["candidates"] if row["id"] != candidate_id
+            ]
+            self._state["notes"] = [
+                note for note in self._state["notes"] if note.get("candidate_id") != candidate_id
+            ]
             self._index["candidates"].pop(candidate_id, None)
             self._save()
 

@@ -16,22 +16,124 @@ _TOKEN_RE = re.compile(r"[a-zA-Z0-9_+#.-]+")
 _EMAILISH_RE = re.compile(r"@|\.com$|\.edu$|\.org$|\.net$", re.IGNORECASE)
 _PHONEISH_RE = re.compile(r"^\+?\d[\d().\-]{5,}\d$")
 _STOPWORDS = {
-    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is", "it", "of", "on", "or",
-    "that", "the", "to", "with", "we", "you", "your", "our", "this", "will", "can", "should", "must", "have",
-    "has", "had", "their", "they", "them", "about", "into", "than", "then", "also", "not", "such", "using",
-    "email", "linkedin", "github", "portfolio", "phone", "mobile", "address", "street", "www", "http", "https",
-    "com", "edu", "org", "net", "resume", "curriculum", "vitae", "page",
-    "experience", "experiences", "skill", "skills", "knowledge", "familiarity", "required", "preferred",
-    "strong", "ability", "abilities",
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "for",
+    "from",
+    "in",
+    "is",
+    "it",
+    "of",
+    "on",
+    "or",
+    "that",
+    "the",
+    "to",
+    "with",
+    "we",
+    "you",
+    "your",
+    "our",
+    "this",
+    "will",
+    "can",
+    "should",
+    "must",
+    "have",
+    "has",
+    "had",
+    "their",
+    "they",
+    "them",
+    "about",
+    "into",
+    "than",
+    "then",
+    "also",
+    "not",
+    "such",
+    "using",
+    "email",
+    "linkedin",
+    "github",
+    "portfolio",
+    "phone",
+    "mobile",
+    "address",
+    "street",
+    "www",
+    "http",
+    "https",
+    "com",
+    "edu",
+    "org",
+    "net",
+    "resume",
+    "curriculum",
+    "vitae",
+    "page",
+    "experience",
+    "experiences",
+    "skill",
+    "skills",
+    "knowledge",
+    "familiarity",
+    "required",
+    "preferred",
+    "strong",
+    "ability",
+    "abilities",
 }
-_GENERIC_QUERY_TERMS = {"candidate", "job", "role", "position", "requirement", "requirements", "stronger", "strongest", "best", "results", "evaluation", "experience", "skill", "skills"}
-_SIGNAL_TERMS = {"python", "machine", "learn", "ml", "ai", "rag", "retrieval", "fastapi", "docker", "sql", "api", "project", "experience", "internship", "model", "data", "backend", "cloud"}
+_GENERIC_QUERY_TERMS = {
+    "candidate",
+    "job",
+    "role",
+    "position",
+    "requirement",
+    "requirements",
+    "stronger",
+    "strongest",
+    "best",
+    "results",
+    "evaluation",
+    "experience",
+    "skill",
+    "skills",
+}
+_SIGNAL_TERMS = {
+    "python",
+    "machine",
+    "learn",
+    "ml",
+    "ai",
+    "rag",
+    "retrieval",
+    "fastapi",
+    "docker",
+    "sql",
+    "api",
+    "project",
+    "experience",
+    "internship",
+    "model",
+    "data",
+    "backend",
+    "cloud",
+}
 
 
 class VectorStoreService:
     """Local lexical retrieval with aggressive noise control and query-result caching."""
 
-    def __init__(self, *, embedding_model: str, vectorstore_path: str, openai_api_key: str, cache_size: int = 512) -> None:
+    def __init__(
+        self, *, embedding_model: str, vectorstore_path: str, openai_api_key: str, cache_size: int = 512
+    ) -> None:
         self._path = Path(vectorstore_path)
         self._embedding_model = embedding_model
         self._records: list[dict[str, Any]] = []
@@ -159,13 +261,27 @@ class VectorStoreService:
     def _section_signal_bonus(self, content: str, overlap: set[str]) -> float:
         lower = content.lower()
         bonus = 0.0
-        if any(marker in lower for marker in ("experience", "project", "intern", "built", "developed", "skills", "deployed", "production")):
+        if any(
+            marker in lower
+            for marker in (
+                "experience",
+                "project",
+                "intern",
+                "built",
+                "developed",
+                "skills",
+                "deployed",
+                "production",
+            )
+        ):
             bonus += 0.05
         if any(token in _SIGNAL_TERMS for token in overlap):
             bonus += 0.07
         return bonus
 
-    def _score_record(self, *, query_tokens: list[str], query_text: str, record: dict[str, Any], idf: dict[str, float]) -> float:
+    def _score_record(
+        self, *, query_tokens: list[str], query_text: str, record: dict[str, Any], idf: dict[str, float]
+    ) -> float:
         if not query_tokens:
             return 0.0
         record_tokens = record.get("tokens", [])
@@ -209,7 +325,12 @@ class VectorStoreService:
             return 0.0
         coverage_bonus = min(0.30, len(meaningful_overlap) * 0.05)
 
-        score = (1.8 * lexical) + phrase_bonus + coverage_bonus + self._section_signal_bonus(record["content"], meaningful_overlap)
+        score = (
+            (1.8 * lexical)
+            + phrase_bonus
+            + coverage_bonus
+            + self._section_signal_bonus(record["content"], meaningful_overlap)
+        )
         score *= self._contact_noise_penalty(record["content"])
         return max(0.0, min(score, 1.0))
 
@@ -275,7 +396,9 @@ class VectorStoreService:
         """Public wrapper so the hybrid retriever can build snippets for dense-only hits."""
         return self._make_snippet(content, self._tokenise(query))
 
-    def search(self, *, query: str, k: int = 5, filters: dict[str, str] | None = None, fetch_k: int = 30) -> list[dict[str, Any]]:
+    def search(
+        self, *, query: str, k: int = 5, filters: dict[str, str] | None = None, fetch_k: int = 30
+    ) -> list[dict[str, Any]]:
         query_tokens = self._tokenise(query)
         if not query_tokens:
             return []
@@ -303,16 +426,20 @@ class VectorStoreService:
             if score <= 0:
                 continue
             snippet = self._make_snippet(record["content"], query_tokens)
-            dedupe_key = normalise_whitespace(snippet).lower() or normalise_whitespace(record["content"]).lower()
+            dedupe_key = (
+                normalise_whitespace(snippet).lower() or normalise_whitespace(record["content"]).lower()
+            )
             if dedupe_key in seen_snippets:
                 continue
             seen_snippets.add(dedupe_key)
-            scored.append({
-                "content": record["content"],
-                "snippet": snippet,
-                "metadata": record["metadata"],
-                "score": score,
-            })
+            scored.append(
+                {
+                    "content": record["content"],
+                    "snippet": snippet,
+                    "metadata": record["metadata"],
+                    "score": score,
+                }
+            )
 
         scored.sort(key=lambda item: item["score"], reverse=True)
         limit = max(k, min(fetch_k, len(scored))) if fetch_k > k else k

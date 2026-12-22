@@ -42,8 +42,11 @@ async def ops_build(
 
     features = [
         f"retrieval: {retriever.mode}"
-        + (f" (requested: {retriever.requested_mode}, degraded)"
-           if retriever.mode != retriever.requested_mode else ""),
+        + (
+            f" (requested: {retriever.requested_mode}, degraded)"
+            if retriever.mode != retriever.requested_mode
+            else ""
+        ),
         "requirement-aware ranking with per-requirement evidence",
         "evaluation-aware Q&A routing",
         "sentence-level answer groundedness scoring",
@@ -73,7 +76,9 @@ async def ops_build(
             "dense_backend_note": (
                 services.embedder.load_error
                 if (settings.retrieval_mode != "lexical" and not dense_ready)
-                else "installed" if dense_ready else "not requested"
+                else "installed"
+                if dense_ready
+                else "not requested"
             ),
         },
     )

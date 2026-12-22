@@ -11,15 +11,86 @@ from app.services.ranking import RankingService
 from app.services.summary import SummaryService
 
 _GENERIC_QUESTION_WORDS = {
-    "who", "which", "candidate", "candidates", "role", "job", "position", "requirement", "requirements",
-    "the", "a", "an", "is", "are", "for", "this", "that", "based", "results", "evaluation", "show",
-    "shows", "showing", "strong", "stronger", "strongest", "best", "top", "match", "matches", "matched",
-    "more", "most", "compare", "comparison", "give", "me", "why", "rank", "ranked", "above", "below",
-    "evidence", "does", "has", "have", "what", "explain", "using", "current", "against", "fit", "fits",
-    "description", "jd", "result", "tell", "about", "there", "their",
+    "who",
+    "which",
+    "candidate",
+    "candidates",
+    "role",
+    "job",
+    "position",
+    "requirement",
+    "requirements",
+    "the",
+    "a",
+    "an",
+    "is",
+    "are",
+    "for",
+    "this",
+    "that",
+    "based",
+    "results",
+    "evaluation",
+    "show",
+    "shows",
+    "showing",
+    "strong",
+    "stronger",
+    "strongest",
+    "best",
+    "top",
+    "match",
+    "matches",
+    "matched",
+    "more",
+    "most",
+    "compare",
+    "comparison",
+    "give",
+    "me",
+    "why",
+    "rank",
+    "ranked",
+    "above",
+    "below",
+    "evidence",
+    "does",
+    "has",
+    "have",
+    "what",
+    "explain",
+    "using",
+    "current",
+    "against",
+    "fit",
+    "fits",
+    "description",
+    "jd",
+    "result",
+    "tell",
+    "about",
+    "there",
+    "their",
 }
 _GENERIC_NAME_TOKENS = {"resume", "cv", "main", "jul2025", "candidate"}
-_SKILL_HINTS = {"python", "machine learning", "ml", "ai", "rag", "retrieval", "fastapi", "docker", "sql", "api", "backend", "nlp", "llm", "cloud", "aws", "gcp"}
+_SKILL_HINTS = {
+    "python",
+    "machine learning",
+    "ml",
+    "ai",
+    "rag",
+    "retrieval",
+    "fastapi",
+    "docker",
+    "sql",
+    "api",
+    "backend",
+    "nlp",
+    "llm",
+    "cloud",
+    "aws",
+    "gcp",
+}
 
 
 class CopilotService:
@@ -38,13 +109,17 @@ class CopilotService:
         self._ranking = ranking_service
         self._faithfulness = faithfulness
 
-    def answer(self, *, question: str, role_id: str, candidate_ids: list[str] | None = None, top_k: int = 8) -> CopilotAnswerResponse:
+    def answer(
+        self, *, question: str, role_id: str, candidate_ids: list[str] | None = None, top_k: int = 8
+    ) -> CopilotAnswerResponse:
         """Answer a recruiter question, then score the answer against its own citations.
 
         Every return path goes through `_finalise`, so no answer can leave this service
         without a groundedness number attached. That is the point: a citation list is not
         evidence that the citations support what was said."""
-        return self._finalise(self._answer(question=question, role_id=role_id, candidate_ids=candidate_ids, top_k=top_k))
+        return self._finalise(
+            self._answer(question=question, role_id=role_id, candidate_ids=candidate_ids, top_k=top_k)
+        )
 
     def _finalise(self, response: CopilotAnswerResponse) -> CopilotAnswerResponse:
         if self._faithfulness is not None:
@@ -59,9 +134,13 @@ class CopilotService:
                 )
         return response
 
-    def _answer(self, *, question: str, role_id: str, candidate_ids: list[str] | None = None, top_k: int = 8) -> CopilotAnswerResponse:
+    def _answer(
+        self, *, question: str, role_id: str, candidate_ids: list[str] | None = None, top_k: int = 8
+    ) -> CopilotAnswerResponse:
         role = self._metadata.get_role(role_id)
-        evaluation = self._ranking.evaluate_role(role_id=role_id, candidate_ids=candidate_ids or [], top_k_per_requirement=2)
+        evaluation = self._ranking.evaluate_role(
+            role_id=role_id, candidate_ids=candidate_ids or [], top_k_per_requirement=2
+        )
         candidates = evaluation.candidates
         if not candidates:
             return CopilotAnswerResponse(
@@ -76,7 +155,9 @@ class CopilotService:
 
         mentioned = self._mentioned_candidates(question_clean, candidates)
         if self._is_evaluation_question(question_clean):
-            return self._answer_from_evaluations(question=question_clean, role_name=role.title, candidates=candidates, mentioned=mentioned)
+            return self._answer_from_evaluations(
+                question=question_clean, role_name=role.title, candidates=candidates, mentioned=mentioned
+            )
 
         focus_query = self._extract_focus_query(question_clean, candidates, role.title)
         if focus_query:
@@ -136,19 +217,24 @@ class CopilotService:
         ]
         return any(pattern in q for pattern in patterns)
 
-    def _mentioned_candidates(self, question: str, candidates: Iterable[CandidateEvaluation]) -> list[CandidateEvaluation]:
+    def _mentioned_candidates(
+        self, question: str, candidates: Iterable[CandidateEvaluation]
+    ) -> list[CandidateEvaluation]:
         q = re.sub(r"[^a-z0-9 ]+", " ", question.lower())
         found: list[CandidateEvaluation] = []
         for candidate in candidates:
             tokens = [
-                token for token in re.sub(r"[^a-z0-9 ]+", " ", candidate.candidate_name.lower()).split()
+                token
+                for token in re.sub(r"[^a-z0-9 ]+", " ", candidate.candidate_name.lower()).split()
                 if token and token not in _GENERIC_NAME_TOKENS and len(token) > 2
             ]
             if any(token in q for token in tokens):
                 found.append(candidate)
         return found
 
-    def _extract_focus_query(self, question: str, candidates: Iterable[CandidateEvaluation], role_name: str) -> str:
+    def _extract_focus_query(
+        self, question: str, candidates: Iterable[CandidateEvaluation], role_name: str
+    ) -> str:
         q = re.sub(r"[^a-z0-9+#. ]+", " ", question.lower())
         name_tokens = {
             token
@@ -179,15 +265,18 @@ class CopilotService:
             f"Loaded evaluation results for {len(candidates)} candidate(s).",
             "Detected a ranking/comparison question and used evaluation results as the primary source of truth.",
         ]
-        ranked = sorted(candidates, key=lambda item: (item.overall_score, item.matched_requirements), reverse=True)
+        ranked = sorted(
+            candidates, key=lambda item: (item.overall_score, item.matched_requirements), reverse=True
+        )
         q = question.lower()
 
         if len(mentioned) >= 2 and any(token in q for token in ("above", "below", "compare", "why")):
             left, right = mentioned[0], mentioned[1]
             winner, loser = (left, right) if left.overall_score >= right.overall_score else (right, left)
             intro = (
-                f"{winner.candidate_name} is ranked above {loser.candidate_name}" if winner is left else
-                f"{left.candidate_name} is not actually ranked above {right.candidate_name}; {right.candidate_name} currently ranks higher"
+                f"{winner.candidate_name} is ranked above {loser.candidate_name}"
+                if winner is left
+                else f"{left.candidate_name} is not actually ranked above {right.candidate_name}; {right.candidate_name} currently ranks higher"
             )
             answer = (
                 f"{intro} for {role_name}. {winner.candidate_name} scored {winner.overall_score:.2f} with {winner.matched_requirements} matched requirements, "
@@ -195,7 +284,9 @@ class CopilotService:
                 f"{self._strength_sentence(winner)} {self._gap_sentence(loser)}"
             )
             citations = self._comparison_citations(winner, loser)
-            reasoning_trace.append("Compared the named candidates directly from their requirement-level evaluations.")
+            reasoning_trace.append(
+                "Compared the named candidates directly from their requirement-level evaluations."
+            )
             return CopilotAnswerResponse(answer=answer, citations=citations, reasoning_trace=reasoning_trace)
 
         if mentioned and ("gap" in q or "missing" in q):
@@ -203,11 +294,15 @@ class CopilotService:
             gaps = [a.requirement.text for a in candidate.assessments if not a.covered][:3]
             answer = (
                 f"For {role_name}, {candidate.candidate_name} is missing or weak on: {', '.join(gaps)}."
-                if gaps else
-                f"{candidate.candidate_name} does not show major gaps against the currently extracted requirements for {role_name}."
+                if gaps
+                else f"{candidate.candidate_name} does not show major gaps against the currently extracted requirements for {role_name}."
             )
             reasoning_trace.append("Answered a candidate-specific gap question from evaluation assessments.")
-            return CopilotAnswerResponse(answer=answer, citations=self._top_evaluation_citations(candidate, covered=False), reasoning_trace=reasoning_trace)
+            return CopilotAnswerResponse(
+                answer=answer,
+                citations=self._top_evaluation_citations(candidate, covered=False),
+                reasoning_trace=reasoning_trace,
+            )
 
         winner = ranked[0]
         runner_up = ranked[1] if len(ranked) > 1 else None
@@ -223,7 +318,9 @@ class CopilotService:
         else:
             answer += f" {self._strength_sentence(winner)}"
         reasoning_trace.append("Returned the top-ranked candidate from the evaluation pipeline.")
-        return CopilotAnswerResponse(answer=answer, citations=self._top_evaluation_citations(winner), reasoning_trace=reasoning_trace)
+        return CopilotAnswerResponse(
+            answer=answer, citations=self._top_evaluation_citations(winner), reasoning_trace=reasoning_trace
+        )
 
     def _answer_from_targeted_query(
         self,
@@ -260,7 +357,9 @@ class CopilotService:
                 for item in hits[:3]
             ]
             if evidence:
-                candidate_hits.append((candidate, self._dedupe_citations(evidence), mean(item.score for item in evidence)))
+                candidate_hits.append(
+                    (candidate, self._dedupe_citations(evidence), mean(item.score for item in evidence))
+                )
 
         if not candidate_hits:
             return None
@@ -277,11 +376,15 @@ class CopilotService:
         answer += f" This is evidence for the specific topic '{focus_query}', not the overall role ranking."
         return CopilotAnswerResponse(answer=answer, citations=citations, reasoning_trace=reasoning_trace)
 
-    def _collect_generic_citations(self, question: str, role_id: str, candidate_ids: list[str], top_k: int) -> list[Evidence]:
+    def _collect_generic_citations(
+        self, question: str, role_id: str, candidate_ids: list[str], top_k: int
+    ) -> list[Evidence]:
         citations: list[Evidence] = []
         if candidate_ids:
             for candidate_id in candidate_ids:
-                hits = self._vectorstore.search(query=question, k=top_k, filters={"entity_type": "candidate", "entity_id": candidate_id})
+                hits = self._vectorstore.search(
+                    query=question, k=top_k, filters={"entity_type": "candidate", "entity_id": candidate_id}
+                )
                 citations.extend(self._evidence_from_hits(hits))
         else:
             hits = self._vectorstore.search(query=question, k=top_k, filters={"entity_type": "candidate"})
@@ -301,7 +404,9 @@ class CopilotService:
             for item in hits
         ]
 
-    def _top_evaluation_citations(self, candidate: CandidateEvaluation, covered: bool | None = None) -> list[Evidence]:
+    def _top_evaluation_citations(
+        self, candidate: CandidateEvaluation, covered: bool | None = None
+    ) -> list[Evidence]:
         assessments = candidate.assessments
         if covered is True:
             assessments = [item for item in assessments if item.covered]
@@ -311,7 +416,9 @@ class CopilotService:
         evidence.sort(key=lambda item: item.score, reverse=True)
         return self._dedupe_citations(evidence)[:5]
 
-    def _comparison_citations(self, winner: CandidateEvaluation, loser: CandidateEvaluation) -> list[Evidence]:
+    def _comparison_citations(
+        self, winner: CandidateEvaluation, loser: CandidateEvaluation
+    ) -> list[Evidence]:
         citations = self._top_evaluation_citations(winner)[:3] + self._top_evaluation_citations(loser)[:2]
         return self._dedupe_citations(citations)[:5]
 
@@ -327,7 +434,9 @@ class CopilotService:
         return deduped
 
     def _strength_sentence(self, candidate: CandidateEvaluation) -> str:
-        strengths = [a for a in sorted(candidate.assessments, key=lambda item: item.score, reverse=True) if a.score > 0][:2]
+        strengths = [
+            a for a in sorted(candidate.assessments, key=lambda item: item.score, reverse=True) if a.score > 0
+        ][:2]
         if not strengths:
             return f"The retrieved evidence for {candidate.candidate_name} is generally weak across the tracked requirements."
         parts = [f"{item.requirement.text} ({item.score:.2f})" for item in strengths]

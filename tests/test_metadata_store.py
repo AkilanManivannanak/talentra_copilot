@@ -1,6 +1,7 @@
 """The committed data/metadata.json was written by the removed app/core/store.py, which
 keyed collections by id rather than storing lists. Loading it without coercion made the
 first create_role() call .append() on a dict."""
+
 import json
 from pathlib import Path
 
@@ -9,9 +10,7 @@ from app.services.metadata_store import MetadataStore
 
 
 def test_legacy_dict_keyed_store_is_migrated_on_load(tmp_path: Path) -> None:
-    (tmp_path / "metadata.json").write_text(
-        json.dumps({"roles": {}, "candidates": {}}), encoding="utf-8"
-    )
+    (tmp_path / "metadata.json").write_text(json.dumps({"roles": {}, "candidates": {}}), encoding="utf-8")
     store = MetadataStore(tmp_path)
     assert store.list_roles() == []
     assert store.list_candidates() == []
@@ -21,9 +20,16 @@ def test_legacy_dict_keyed_store_is_migrated_on_load(tmp_path: Path) -> None:
 
 def test_legacy_store_with_existing_rows_keeps_them(tmp_path: Path) -> None:
     legacy = {
-        "roles": {"abc": {"id": "abc", "title": "Old Role", "description": "d",
-                          "requirements": [], "document_ids": [],
-                          "created_at": "2026-01-01T00:00:00+00:00"}},
+        "roles": {
+            "abc": {
+                "id": "abc",
+                "title": "Old Role",
+                "description": "d",
+                "requirements": [],
+                "document_ids": [],
+                "created_at": "2026-01-01T00:00:00+00:00",
+            }
+        },
         "candidates": {},
     }
     (tmp_path / "metadata.json").write_text(json.dumps(legacy), encoding="utf-8")

@@ -15,7 +15,9 @@ class ATSService:
         self._ranking = ranking
 
     def dashboard(self, *, role_id: str, candidate_ids: list[str] | None = None) -> ATSDashboardResponse:
-        evaluation = self._ranking.evaluate_role(role_id=role_id, candidate_ids=candidate_ids or [], top_k_per_requirement=2)
+        evaluation = self._ranking.evaluate_role(
+            role_id=role_id, candidate_ids=candidate_ids or [], top_k_per_requirement=2
+        )
         candidate_index = {candidate.id: candidate for candidate in self._metadata.list_candidates()}
         pipeline: list[CandidatePipelineView] = []
 
@@ -47,8 +49,14 @@ class ATSService:
         )
         counts = Counter(item.stage for item in pipeline)
         stage_counts = [StageCount(stage=stage, count=counts.get(stage, 0)) for stage in _STAGE_ORDER]
-        shortlist = [item for item in pipeline if item.shortlisted or item.stage in {"Shortlisted", "Interview", "Final"}]
-        return ATSDashboardResponse(role=evaluation.role, stage_counts=stage_counts, candidates=pipeline, shortlist=shortlist)
+        shortlist = [
+            item
+            for item in pipeline
+            if item.shortlisted or item.stage in {"Shortlisted", "Interview", "Final"}
+        ]
+        return ATSDashboardResponse(
+            role=evaluation.role, stage_counts=stage_counts, candidates=pipeline, shortlist=shortlist
+        )
 
     def update_stage(self, *, candidate_id: str, stage: str):
         return self._metadata.update_candidate_stage(candidate_id, stage)

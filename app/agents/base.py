@@ -1,4 +1,5 @@
 """Base agent class shared by all Talentra agents."""
+
 from __future__ import annotations
 
 import json
@@ -78,6 +79,7 @@ class BaseAgent:
     def _score_evidence_lexical(self, query_terms: list[str], text: str) -> float:
         """IDF-weighted lexical score."""
         import math
+
         text_lower = text.lower()
         score = 0.0
         for term in query_terms:

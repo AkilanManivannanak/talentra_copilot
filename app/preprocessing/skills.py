@@ -1,4 +1,5 @@
 """Skill entity extraction with spaCy NER + curated keyword fallback."""
+
 from __future__ import annotations
 
 import importlib.util
@@ -18,7 +19,16 @@ SKILL_TAXONOMY: dict[str, list[str]] = {
     "sql": ["sql", "mysql", "postgresql", "postgres", "sqlite", "t-sql", "pl/sql"],
     # ML / AI
     "machine learning": ["machine learning", "ml", "deep learning", "dl", "ai", "artificial intelligence"],
-    "llm": ["llm", "large language model", "gpt", "bert", "transformer", "fine-tuning", "fine tuning", "finetuning"],
+    "llm": [
+        "llm",
+        "large language model",
+        "gpt",
+        "bert",
+        "transformer",
+        "fine-tuning",
+        "fine tuning",
+        "finetuning",
+    ],
     "rag": ["rag", "retrieval augmented generation", "retrieval-augmented"],
     "nlp": ["nlp", "natural language processing", "text mining"],
     # Frameworks
@@ -64,6 +74,7 @@ def _load_spacy():
     """Try to load spaCy model; return None if unavailable."""
     try:
         import spacy  # type: ignore
+
         return spacy.load("en_core_web_sm")
     except Exception:
         return None

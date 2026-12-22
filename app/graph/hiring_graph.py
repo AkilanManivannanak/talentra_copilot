@@ -22,6 +22,7 @@ the same node functions in the same order and honours the same interrupt contrac
 fallback is reported honestly at `/ops/build` as `langgraph_available: false` — it is a
 degradation, not an equivalent.
 """
+
 from __future__ import annotations
 
 import logging
@@ -33,8 +34,19 @@ logger = logging.getLogger(__name__)
 Route = Literal["copilot_qa", "evidence_search", "done"]
 
 _COMPARISON_KEYWORDS = (
-    "compare", "versus", " vs ", "rank", "ranked", "strongest", "best candidate",
-    "why is", "why does", "above", "below", "gaps", "missing",
+    "compare",
+    "versus",
+    " vs ",
+    "rank",
+    "ranked",
+    "strongest",
+    "best candidate",
+    "why is",
+    "why does",
+    "above",
+    "below",
+    "gaps",
+    "missing",
 )
 
 
@@ -68,6 +80,7 @@ def _mark(state: HiringState, node: str) -> list[str]:
 # ---------------------------------------------------------------------------
 # Node factories — each closes over the live ServiceContainer
 # ---------------------------------------------------------------------------
+
 
 def make_screen_node(services):
     from app.agents.screener import ScreenerAgent
@@ -110,7 +123,12 @@ def make_evaluate_node(services):
         except Exception as exc:
             logger.exception("evaluate_node failed")
             errors.append(f"evaluate: {type(exc).__name__}: {exc}")
-        return {**state, "evaluation": evaluation, "errors": errors, "nodes_executed": _mark(state, "evaluate")}
+        return {
+            **state,
+            "evaluation": evaluation,
+            "errors": errors,
+            "nodes_executed": _mark(state, "evaluate"),
+        }
 
     return evaluate_node
 
@@ -168,8 +186,11 @@ def make_copilot_node(services):
             logger.exception("copilot_qa_node failed")
             errors.append(f"copilot_qa: {type(exc).__name__}: {exc}")
         return {
-            **state, "answer": answer, "route": "copilot_qa",
-            "errors": errors, "nodes_executed": _mark(state, "copilot_qa"),
+            **state,
+            "answer": answer,
+            "route": "copilot_qa",
+            "errors": errors,
+            "nodes_executed": _mark(state, "copilot_qa"),
         }
 
     return copilot_qa_node
@@ -217,8 +238,11 @@ def make_evidence_node(services):
             logger.exception("evidence_search_node failed")
             errors.append(f"evidence_search: {type(exc).__name__}: {exc}")
         return {
-            **state, "answer": answer, "route": "evidence_search",
-            "errors": errors, "nodes_executed": _mark(state, "evidence_search"),
+            **state,
+            "answer": answer,
+            "route": "evidence_search",
+            "errors": errors,
+            "nodes_executed": _mark(state, "evidence_search"),
         }
 
     return evidence_search_node
@@ -236,7 +260,9 @@ def make_ats_node(services):
             if "stage" in action:
                 services.ats.update_stage(candidate_id=candidate_id, stage=action["stage"])
             if "shortlisted" in action:
-                services.ats.update_shortlist(candidate_id=candidate_id, shortlisted=bool(action["shortlisted"]))
+                services.ats.update_shortlist(
+                    candidate_id=candidate_id, shortlisted=bool(action["shortlisted"])
+                )
             if action.get("note"):
                 services.ats.add_note(candidate_id=candidate_id, text=action["note"])
             committed = True
@@ -244,7 +270,12 @@ def make_ats_node(services):
             logger.exception("ats_update_node failed")
             errors.append(f"ats_update: {type(exc).__name__}: {exc}")
             committed = False
-        return {**state, "ats_committed": committed, "errors": errors, "nodes_executed": _mark(state, "ats_update")}
+        return {
+            **state,
+            "ats_committed": committed,
+            "errors": errors,
+            "nodes_executed": _mark(state, "ats_update"),
+        }
 
     return ats_update_node
 
@@ -252,6 +283,7 @@ def make_ats_node(services):
 # ---------------------------------------------------------------------------
 # Graph builder
 # ---------------------------------------------------------------------------
+
 
 def langgraph_available() -> bool:
     try:

@@ -1,4 +1,5 @@
 """Text normalization and cleaning utilities."""
+
 from __future__ import annotations
 
 import re
@@ -6,12 +7,20 @@ import unicodedata
 
 # Common ligature / smart-quote replacements
 _LIGATURES = {
-    "\ufb00": "ff", "\ufb01": "fi", "\ufb02": "fl",
-    "\ufb03": "ffi", "\ufb04": "ffl",
-    "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
-    "\u2013": "-", "\u2014": "-", "\u2026": "...",
-    "\u00a0": " ",   # non-breaking space
-    "\u200b": "",    # zero-width space
+    "\ufb00": "ff",
+    "\ufb01": "fi",
+    "\ufb02": "fl",
+    "\ufb03": "ffi",
+    "\ufb04": "ffl",
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2013": "-",
+    "\u2014": "-",
+    "\u2026": "...",
+    "\u00a0": " ",  # non-breaking space
+    "\u200b": "",  # zero-width space
 }
 
 # Patterns that indicate header noise common in parsed PDFs

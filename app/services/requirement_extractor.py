@@ -13,6 +13,7 @@ and every candidate is length-bounded. Keyword expansion still exists, but only 
 rescue path when segmentation genuinely found too little — it no longer pads a result
 that was already good.
 """
+
 from __future__ import annotations
 
 import re
@@ -26,10 +27,33 @@ _MAX_REQUIREMENT_CHARS = 140
 _MIN_REQUIREMENT_CHARS = 12
 
 _TECH_KEYWORDS = [
-    "python", "fastapi", "rag", "retrieval", "vector database", "embeddings", "llm",
-    "machine learning", "nlp", "docker", "kubernetes", "aws", "gcp", "azure", "streamlit",
-    "sql", "evaluation", "prompt engineering", "langchain", "langgraph", "faiss", "pytorch",
-    "tensorflow", "fine-tuning", "agents", "distributed systems", "microservices",
+    "python",
+    "fastapi",
+    "rag",
+    "retrieval",
+    "vector database",
+    "embeddings",
+    "llm",
+    "machine learning",
+    "nlp",
+    "docker",
+    "kubernetes",
+    "aws",
+    "gcp",
+    "azure",
+    "streamlit",
+    "sql",
+    "evaluation",
+    "prompt engineering",
+    "langchain",
+    "langgraph",
+    "faiss",
+    "pytorch",
+    "tensorflow",
+    "fine-tuning",
+    "agents",
+    "distributed systems",
+    "microservices",
 ]
 _ACRONYMS = {"ai", "ml", "nlp", "rag", "llm", "llms", "sql", "aws", "gcp", "api", "apis"}
 
@@ -61,7 +85,9 @@ _CLAUSE_SPLIT = re.compile(r"\s*(?:;|•|·|•|‣|\|)\s*|,\s+(?:and|or)\s+")
 
 
 class RequirementExtractor:
-    def __init__(self, *, chat_model: str = "local-rule-based", openai_api_key: str = "", max_requirements: int = 8) -> None:
+    def __init__(
+        self, *, chat_model: str = "local-rule-based", openai_api_key: str = "", max_requirements: int = 8
+    ) -> None:
         self._max_requirements = max_requirements
 
     def extract(self, title: str, description: str) -> list[Requirement]:
@@ -92,6 +118,7 @@ class RequirementExtractor:
         a candidate can provide evidence for, and as a requirement it matches everyone
         weakly and compresses the ranking.
         """
+
         def normalise(value: str) -> list[str]:
             return re.sub(r"[^a-z0-9 ]", " ", value.lower()).split()
 

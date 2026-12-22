@@ -1,4 +1,5 @@
 """Document loaders wrapping LangChain with graceful fallback to raw text."""
+
 from __future__ import annotations
 
 import os
@@ -8,6 +9,7 @@ from pathlib import Path
 def _try_langchain_pdf(path: str) -> str | None:
     try:
         from langchain_community.document_loaders import PyPDFLoader  # type: ignore
+
         loader = PyPDFLoader(path)
         pages = loader.load()
         return "\n\n".join(p.page_content for p in pages)
@@ -18,6 +20,7 @@ def _try_langchain_pdf(path: str) -> str | None:
 def _try_langchain_docx(path: str) -> str | None:
     try:
         from langchain_community.document_loaders import Docx2txtLoader  # type: ignore
+
         loader = Docx2txtLoader(path)
         docs = loader.load()
         return "\n\n".join(d.page_content for d in docs)
@@ -28,6 +31,7 @@ def _try_langchain_docx(path: str) -> str | None:
 def _try_pypdf(path: str) -> str | None:
     try:
         import PyPDF2  # type: ignore
+
         with open(path, "rb") as f:
             reader = PyPDF2.PdfReader(f)
             return "\n\n".join(p.extract_text() or "" for p in reader.pages)
@@ -38,6 +42,7 @@ def _try_pypdf(path: str) -> str | None:
 def _try_python_docx(path: str) -> str | None:
     try:
         import docx  # type: ignore
+
         doc = docx.Document(path)
         return "\n".join(p.text for p in doc.paragraphs)
     except Exception:
@@ -63,6 +68,7 @@ def load_document(source: str | Path | bytes, filename: str = "") -> str:
     # Bytes path (in-memory upload)
     ext = Path(filename).suffix.lower() if filename else ""
     import tempfile
+
     with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
         tmp.write(source)
         tmp_path = tmp.name

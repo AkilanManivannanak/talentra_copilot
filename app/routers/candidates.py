@@ -39,7 +39,9 @@ async def upload_candidates(
             if not raw:
                 raise DocumentParseError("Uploaded file is empty.")
             if len(raw) > max_bytes:
-                raise DocumentParseError(f"{filename} exceeds size limit of {services.settings.max_upload_mb} MB.")
+                raise DocumentParseError(
+                    f"{filename} exceeds size limit of {services.settings.max_upload_mb} MB."
+                )
 
             text = extract_text(raw, filename)
             candidate_name = services.naming.derive_candidate_name(filename, text)

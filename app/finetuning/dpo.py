@@ -2,6 +2,7 @@
 DPO (Direct Preference Optimization) trainer.
 Turns recruiter accept/reject decisions into preference pairs for RLHF.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -30,8 +31,7 @@ def build_preference_dataset(
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    valid = [r for r in feedback_records
-             if r.get("prompt") and r.get("chosen") and r.get("rejected")]
+    valid = [r for r in feedback_records if r.get("prompt") and r.get("chosen") and r.get("rejected")]
 
     with open(output_path, "w", encoding="utf-8") as f:
         for record in valid:
@@ -70,11 +70,12 @@ class DPOTrainer:
     def _check_deps(self) -> bool:
         """Availability is a package question, so ask the import system rather than
         importing the packages themselves — importing transformers costs seconds."""
-        missing = [name for name in ("transformers", "trl", "datasets") if importlib.util.find_spec(name) is None]
+        missing = [
+            name for name in ("transformers", "trl", "datasets") if importlib.util.find_spec(name) is None
+        ]
         if missing:
             logger.warning(
-                "DPO dependencies not available: %s. Install with: "
-                "pip install -r requirements-ml.txt",
+                "DPO dependencies not available: %s. Install with: " "pip install -r requirements-ml.txt",
                 ", ".join(missing),
             )
             return False

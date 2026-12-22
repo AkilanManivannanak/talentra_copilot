@@ -1,4 +1,5 @@
 """InterviewerAgent: generate tailored interview questions for a candidate."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence

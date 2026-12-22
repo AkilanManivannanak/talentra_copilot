@@ -15,12 +15,34 @@ class FakeVectorStore:
         alice_score = 0.8 if "Python" in query else 0.75
         bob_score = 0.25 if "Python" in query else 0.2
         return {
-            "c1": [{"content": "Built FastAPI RAG service.", "snippet": "Built FastAPI RAG service.",
-                    "metadata": {"document_id": "d1", "filename": "alice.pdf", "entity_id": "c1",
-                                 "entity_name": "Alice", "chunk_id": "d1:0"}, "score": alice_score}],
-            "c2": [{"content": "General software engineer profile.", "snippet": "General software engineer profile.",
-                    "metadata": {"document_id": "d2", "filename": "bob.pdf", "entity_id": "c2",
-                                 "entity_name": "Bob", "chunk_id": "d2:0"}, "score": bob_score}],
+            "c1": [
+                {
+                    "content": "Built FastAPI RAG service.",
+                    "snippet": "Built FastAPI RAG service.",
+                    "metadata": {
+                        "document_id": "d1",
+                        "filename": "alice.pdf",
+                        "entity_id": "c1",
+                        "entity_name": "Alice",
+                        "chunk_id": "d1:0",
+                    },
+                    "score": alice_score,
+                }
+            ],
+            "c2": [
+                {
+                    "content": "General software engineer profile.",
+                    "snippet": "General software engineer profile.",
+                    "metadata": {
+                        "document_id": "d2",
+                        "filename": "bob.pdf",
+                        "entity_id": "c2",
+                        "entity_name": "Bob",
+                        "chunk_id": "d2:0",
+                    },
+                    "score": bob_score,
+                }
+            ],
         }
 
     def search_grouped(self, *, query: str, per_entity_k: int = 2, filters=None, fetch_k: int = 200):
@@ -55,8 +77,15 @@ def test_ats_dashboard_includes_stage_and_notes(tmp_path: Path) -> None:
     metadata.update_candidate_shortlist(alice.id, True)
     metadata.add_note(alice.id, "Strong backend depth.")
 
-    settings = Settings(openai_api_key="", match_threshold=0.42, data_dir=str(tmp_path), vectorstore_path=str(tmp_path / 'index.json'))
-    ranking = RankingService(settings=settings, metadata=metadata, vectorstore=FakeVectorStore(), summary_service=FakeSummary())
+    settings = Settings(
+        openai_api_key="",
+        match_threshold=0.42,
+        data_dir=str(tmp_path),
+        vectorstore_path=str(tmp_path / "index.json"),
+    )
+    ranking = RankingService(
+        settings=settings, metadata=metadata, vectorstore=FakeVectorStore(), summary_service=FakeSummary()
+    )
     ats = ATSService(metadata=metadata, ranking=ranking)
 
     dashboard = ats.dashboard(role_id=role.id)

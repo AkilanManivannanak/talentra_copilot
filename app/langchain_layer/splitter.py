@@ -1,10 +1,12 @@
 """Text splitting with LangChain RecursiveCharacterTextSplitter + section metadata."""
+
 from __future__ import annotations
 
 
 def _langchain_split(text: str, chunk_size: int, chunk_overlap: int) -> list[dict]:
     """Use LangChain splitter with metadata."""
     from langchain.text_splitter import RecursiveCharacterTextSplitter  # type: ignore
+
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,

@@ -14,6 +14,7 @@ so RankingService and CopilotService are unaware of which mode is active. That i
 what makes the ablation in `eval/harness.py` a fair comparison: only the retriever
 changes between runs.
 """
+
 from __future__ import annotations
 
 import json
@@ -293,9 +294,9 @@ class HybridRetriever:
                 hit.setdefault("provenance", {"source": "lexical"})
             return lexical_hits[:k]
 
-        dense_hits = self._dense.search(
-            query=query, k=self._dense_candidates, filters=filters
-        ) if self._dense else []
+        dense_hits = (
+            self._dense.search(query=query, k=self._dense_candidates, filters=filters) if self._dense else []
+        )
 
         if mode == "dense":
             results = [
@@ -351,7 +352,9 @@ class HybridRetriever:
             provenance = entry["provenance"]
             has_lexical = "lexical_rank" in provenance
             has_dense = "dense_rank" in provenance
-            provenance["source"] = "both" if has_lexical and has_dense else ("lexical" if has_lexical else "dense")
+            provenance["source"] = (
+                "both" if has_lexical and has_dense else ("lexical" if has_lexical else "dense")
+            )
             provenance["fused_score"] = entry["rrf"]
             results.append(
                 {

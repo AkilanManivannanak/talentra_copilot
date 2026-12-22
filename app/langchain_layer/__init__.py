@@ -5,6 +5,7 @@ in this package was a second, unreachable retrieval implementation whose Chroma/
 branches could never fire (its `_get_embeddings()` returned None unconditionally). It
 has been removed rather than left in place advertising backends it never used.
 """
+
 from .loaders import load_document
 from .prompts import (
     COPILOT_PROMPT,

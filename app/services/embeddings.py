@@ -22,6 +22,7 @@ Both keep the project's zero-external-API-cost property: everything runs in-proc
 checks it; nothing pretends a dense index exists when it does not, and `/ops/build`
 reports the backend actually in force.
 """
+
 from __future__ import annotations
 
 import logging
@@ -219,7 +220,9 @@ def build_embedder(model_name: str, *, enabled: bool) -> LocalEmbedder | LSAEmbe
 class LocalReranker:
     """Optional cross-encoder reranking stage. Same optional-install contract as LocalEmbedder."""
 
-    def __init__(self, model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2", *, enabled: bool = False) -> None:
+    def __init__(
+        self, model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2", *, enabled: bool = False
+    ) -> None:
         self._model_name = model_name
         self._enabled = enabled
         self._model: Any | None = None

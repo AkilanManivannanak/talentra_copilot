@@ -1,4 +1,5 @@
 """Parse work tenure dates and compute years of experience."""
+
 from __future__ import annotations
 
 import re
@@ -19,8 +20,18 @@ _RANGE_RE = re.compile(
 )
 
 _MONTH_MAP = {
-    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
-    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "may": 5,
+    "jun": 6,
+    "jul": 7,
+    "aug": 8,
+    "sep": 9,
+    "oct": 10,
+    "nov": 11,
+    "dec": 12,
 }
 
 
@@ -52,12 +63,14 @@ def parse_tenure(text: str) -> list[dict]:
         end_date = _parse_date_str(m.group("end"))
         if start_date and end_date and end_date >= start_date:
             delta_years = round((end_date - start_date).days / 365.25, 1)
-            results.append({
-                "start": start_date.isoformat(),
-                "end": end_date.isoformat(),
-                "duration_years": delta_years,
-                "raw": m.group(0),
-            })
+            results.append(
+                {
+                    "start": start_date.isoformat(),
+                    "end": end_date.isoformat(),
+                    "duration_years": delta_years,
+                    "raw": m.group(0),
+                }
+            )
     return results
 
 

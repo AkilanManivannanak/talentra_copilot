@@ -46,13 +46,31 @@ class FakeRanking:
                     requirement=role.requirements[0],
                     score=0.50,
                     covered=True,
-                    evidence=[Evidence(document_id="d1", filename="akila.pdf", entity_id="c1", entity_name="Akila Resume 2", snippet="Built Python APIs with FastAPI.", score=0.50)],
+                    evidence=[
+                        Evidence(
+                            document_id="d1",
+                            filename="akila.pdf",
+                            entity_id="c1",
+                            entity_name="Akila Resume 2",
+                            snippet="Built Python APIs with FastAPI.",
+                            score=0.50,
+                        )
+                    ],
                 ),
                 RequirementAssessment(
                     requirement=role.requirements[1],
                     score=0.38,
                     covered=True,
-                    evidence=[Evidence(document_id="d1", filename="akila.pdf", entity_id="c1", entity_name="Akila Resume 2", snippet="Machine learning coursework and projects.", score=0.38)],
+                    evidence=[
+                        Evidence(
+                            document_id="d1",
+                            filename="akila.pdf",
+                            entity_id="c1",
+                            entity_name="Akila Resume 2",
+                            snippet="Machine learning coursework and projects.",
+                            score=0.38,
+                        )
+                    ],
                 ),
             ],
         )
@@ -68,13 +86,31 @@ class FakeRanking:
                     requirement=role.requirements[0],
                     score=0.10,
                     covered=False,
-                    evidence=[Evidence(document_id="d2", filename="jaxon.pdf", entity_id="c2", entity_name="Jaxon Poentis Main Resume", snippet="General CS coursework.", score=0.10)],
+                    evidence=[
+                        Evidence(
+                            document_id="d2",
+                            filename="jaxon.pdf",
+                            entity_id="c2",
+                            entity_name="Jaxon Poentis Main Resume",
+                            snippet="General CS coursework.",
+                            score=0.10,
+                        )
+                    ],
                 ),
                 RequirementAssessment(
                     requirement=role.requirements[1],
                     score=0.08,
                     covered=False,
-                    evidence=[Evidence(document_id="d2", filename="jaxon.pdf", entity_id="c2", entity_name="Jaxon Poentis Main Resume", snippet="No direct ML evidence.", score=0.08)],
+                    evidence=[
+                        Evidence(
+                            document_id="d2",
+                            filename="jaxon.pdf",
+                            entity_id="c2",
+                            entity_name="Jaxon Poentis Main Resume",
+                            snippet="No direct ML evidence.",
+                            score=0.08,
+                        )
+                    ],
                 ),
             ],
         )
@@ -87,19 +123,33 @@ class FakeVectorStore:
         entity_id = filters.get("entity_id")
         query = query.lower()
         if "machine learning" in query and entity_id == "c1":
-            return [{
-                "content": "Akila completed machine learning projects with Python.",
-                "snippet": "Akila completed machine learning projects with Python.",
-                "metadata": {"document_id": "d1", "filename": "akila.pdf", "entity_id": "c1", "entity_name": "Akila Resume 2"},
-                "score": 0.62,
-            }]
+            return [
+                {
+                    "content": "Akila completed machine learning projects with Python.",
+                    "snippet": "Akila completed machine learning projects with Python.",
+                    "metadata": {
+                        "document_id": "d1",
+                        "filename": "akila.pdf",
+                        "entity_id": "c1",
+                        "entity_name": "Akila Resume 2",
+                    },
+                    "score": 0.62,
+                }
+            ]
         if "machine learning" in query and entity_id == "c2":
-            return [{
-                "content": "Jaxon lists coursework but no strong ML project evidence.",
-                "snippet": "Jaxon lists coursework but no strong ML project evidence.",
-                "metadata": {"document_id": "d2", "filename": "jaxon.pdf", "entity_id": "c2", "entity_name": "Jaxon Poentis Main Resume"},
-                "score": 0.21,
-            }]
+            return [
+                {
+                    "content": "Jaxon lists coursework but no strong ML project evidence.",
+                    "snippet": "Jaxon lists coursework but no strong ML project evidence.",
+                    "metadata": {
+                        "document_id": "d2",
+                        "filename": "jaxon.pdf",
+                        "entity_id": "c2",
+                        "entity_name": "Jaxon Poentis Main Resume",
+                    },
+                    "score": 0.21,
+                }
+            ]
         return []
 
 
@@ -119,7 +169,9 @@ def test_copilot_uses_evaluation_for_ranking_question() -> None:
         role_id="role1",
         candidate_ids=[],
     )
-    assert response.answer.startswith("Based on the evaluation results, Akila Resume 2 is the strongest candidate")
+    assert response.answer.startswith(
+        "Based on the evaluation results, Akila Resume 2 is the strongest candidate"
+    )
 
 
 def test_copilot_compares_named_candidates_correctly() -> None:

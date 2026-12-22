@@ -1,4 +1,5 @@
 """The bias audit must measure the system, not guess at demographics."""
+
 import tempfile
 from pathlib import Path
 
@@ -42,8 +43,12 @@ def test_redactors_leave_unrelated_evidence_intact():
 
 def _evaluation(candidate_id: str, name: str, score: float, requirement: Requirement):
     return CandidateEvaluation(
-        candidate_id=candidate_id, candidate_name=name, overall_score=score,
-        matched_requirements=1, missing_requirements=0, summary="",
+        candidate_id=candidate_id,
+        candidate_name=name,
+        overall_score=score,
+        matched_requirements=1,
+        missing_requirements=0,
+        summary="",
         assessments=[RequirementAssessment(requirement=requirement, score=score, covered=True, evidence=[])],
     )
 
@@ -56,12 +61,21 @@ def test_audit_reports_a_delta_when_a_brand_carries_the_score():
             openai_api_key="",
         )
         store.add_document(
-            text=("Priya Raman, Carnegie Mellon University. Engineer at Google working on "
-                  "distributed retrieval infrastructure and evaluation pipelines for search."),
-            metadata_base={"document_id": "d1", "entity_type": "candidate", "entity_id": "c1",
-                           "entity_name": "Priya Raman", "filename": "p.txt"},
+            text=(
+                "Priya Raman, Carnegie Mellon University. Engineer at Google working on "
+                "distributed retrieval infrastructure and evaluation pipelines for search."
+            ),
+            metadata_base={
+                "document_id": "d1",
+                "entity_type": "candidate",
+                "entity_id": "c1",
+                "entity_name": "Priya Raman",
+                "filename": "p.txt",
+            },
         )
-        requirement = Requirement(id="r1", text="Experience at Google with retrieval infrastructure", weight=1.0)
+        requirement = Requirement(
+            id="r1", text="Experience at Google with retrieval infrastructure", weight=1.0
+        )
         auditor = CounterfactualBiasAuditor(vectorstore=store, match_threshold=0.28)
         report = auditor.audit(
             requirements=[requirement],
@@ -84,15 +98,26 @@ def test_uncovered_requirements_are_flagged():
         )
         store.add_document(
             text="Engineer with broad backend and infrastructure delivery experience across teams.",
-            metadata_base={"document_id": "d1", "entity_type": "candidate", "entity_id": "c1",
-                           "entity_name": "Sam", "filename": "s.txt"},
+            metadata_base={
+                "document_id": "d1",
+                "entity_type": "candidate",
+                "entity_id": "c1",
+                "entity_name": "Sam",
+                "filename": "s.txt",
+            },
         )
         covered = Requirement(id="r1", text="Backend infrastructure delivery experience", weight=1.0)
-        uncovered = Requirement(id="r2", text="Formal verification of distributed consensus protocols", weight=1.0)
+        uncovered = Requirement(
+            id="r2", text="Formal verification of distributed consensus protocols", weight=1.0
+        )
         auditor = CounterfactualBiasAuditor(vectorstore=store, match_threshold=0.28)
         evaluation = CandidateEvaluation(
-            candidate_id="c1", candidate_name="Sam", overall_score=0.5,
-            matched_requirements=1, missing_requirements=1, summary="",
+            candidate_id="c1",
+            candidate_name="Sam",
+            overall_score=0.5,
+            matched_requirements=1,
+            missing_requirements=1,
+            summary="",
             assessments=[
                 RequirementAssessment(requirement=covered, score=0.6, covered=True, evidence=[]),
                 RequirementAssessment(requirement=uncovered, score=0.0, covered=False, evidence=[]),

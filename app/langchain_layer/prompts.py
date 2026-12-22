@@ -1,4 +1,5 @@
 """LangChain prompt templates and chain builders for evaluation and copilot."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -80,6 +81,7 @@ Respond with JSON: {{"bias_flags": [<list of concerns>], "severity": "none|low|m
 # Chain builders (graceful degradation: LangChain → None)
 # ---------------------------------------------------------------------------
 
+
 def _build_chain(prompt_template: str, llm: Any) -> Any:
     """Build a LangChain chain from a prompt template string and an LLM."""
     try:
@@ -88,6 +90,7 @@ def _build_chain(prompt_template: str, llm: Any) -> Any:
 
         from langchain.chains import LLMChain  # type: ignore
         from langchain.prompts import PromptTemplate  # type: ignore
+
         vars_ = re.findall(r"\{(\w+)\}", prompt_template)
         prompt = PromptTemplate(input_variables=list(set(vars_)), template=prompt_template)
         return LLMChain(llm=llm, prompt=prompt)
