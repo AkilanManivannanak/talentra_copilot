@@ -1,0 +1,129 @@
+create extension if not exists btree_gist;
+
+create table if not exists users (
+  id integer generated always as identity primary key,
+  email text not null unique,
+  name text not null,
+  role text not null check (role in ('viewer', 'coordinator', 'admin')),
+  password_hash text
+);
+create table if not exists sessions (
+  token_hash text primary key,
+  user_id integer not null references users(id) on delete cascade,
+  expires_at timestamptz not null
+);
+create table if not exists candidates (
+  id integer generated always as identity primary key,
+  name text not null,
+  email text not null unique,
+  timezone text not null default 'America/New_York',
+  role_title text not null,
+  stage text not null default 'Screening',
+  talentra_id text,
+  airtable_id text
+);
+create table if not exists interviewers (
+  id integer generated always as identity primary key,
+  name text not null,
+  email text not null unique,
+  timezone text not null default 'America/New_York',
+  start_hour integer not null default 9,
+  end_hour integer not null default 17
+);
+create table if not exists busy (
+  interviewer_id integer not null references interviewers(id) on delete cascade,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  check (ends_at > starts_at)
+);
+create table if not exists interviews (
+  id integer generated always as identity primary key,
+  candidate_id integer not null references candidates(id),
+  interviewer_id integer not null references interviewers(id),
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  status text not null default 'booked' check (status in ('booked', 'cancelled')),
+  -- The database refuses a double booking even if two people approve at the same moment.
+  constraint no_double_booking exclude using gist (
+    interviewer_id with =, tstzrange(starts_at, ends_at) with &&
+  ) where (status = 'booked')
+);
+create table if not exists offers (
+  id integer generated always as identity primary key,
+  candidate_id integer not null references candidates(id),
+  interviewer_id integer not null references interviewers(id),
+  slots jsonb not null,
+  status text not null default 'open' check (status in ('open', 'closed'))
+);
+create unique index if not exists one_open_offer on offers (candidate_id) where status = 'open';
+create table if not exists messages (
+  id integer generated always as identity primary key,
+  external_id text unique,
+  candidate_id integer not null references candidates(id),
+  body text not null,
+  received_at timestamptz not null default now()
+);
+create table if not exists proposals (
+  id integer generated always as identity primary key,
+  message_id integer references messages(id),
+  candidate_id integer not null references candidates(id),
+  intent text not null,
+  action jsonb not null,
+  draft text not null,
+  quote text not null default '',
+  reason text not null default '',
+  source text not null default 'rules',
+  needs_care boolean not null default false,
+  version integer not null default 1,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'dismissed')),
+  corrected boolean not null default false,
+  created_at timestamptz not null default now(),
+  decided_at timestamptz,
+  decided_by integer references users(id),
+  handling_seconds integer
+);
+create table if not exists corrections (
+  id integer generated always as identity primary key,
+  proposal_id integer not null references proposals(id),
+  from_intent text not null,
+  to_intent text not null,
+  phrase text,
+  created_by integer not null references users(id),
+  created_at timestamptz not null default now()
+);
+create table if not exists learned_phrases (
+  phrase text primary key,
+  intent text not null,
+  created_by integer not null references users(id)
+);
+create table if not exists outbox (
+  id integer generated always as identity primary key,
+  proposal_id integer not null references proposals(id),
+  channel text not null,
+  payload jsonb not null,
+  status text not null default 'queued' check (status in ('queued', 'done', 'failed', 'not_connected')),
+  attempts integer not null default 0,
+  error text,
+  unique (proposal_id, channel)
+);
+create table if not exists ai_calls (
+  id integer generated always as identity primary key,
+  at timestamptz not null default now(),
+  model text not null,
+  input_tokens integer not null default 0,
+  output_tokens integer not null default 0,
+  cost_usd double precision not null default 0,
+  latency_ms integer not null default 0,
+  outcome text not null
+);
+create table if not exists settings (key text primary key, value jsonb not null);
+create table if not exists audit (
+  id integer generated always as identity primary key,
+  at timestamptz not null,
+  actor text not null,
+  action text not null,
+  entity text not null,
+  detail text not null,
+  prev_hash text not null,
+  hash text not null
+);

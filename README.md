@@ -14,6 +14,11 @@ make eval           # nDCG@5 / P@3 / MRR against graded relevance judgements
 make benchmark      # cold and warm latency, reported separately
 ```
 
+**New: [Coordinator](coordinator/)**, a TypeScript, React and Postgres app that reads candidate replies, prepares
+the next step and waits for approval. Try it with `cd coordinator && npm ci && npm run demo`.
+
+![Coordinator: a reply with the deciding words marked, and the prepared booking](docs/media/coordinator.png)
+
 ---
 
 ## What it does
@@ -93,16 +98,22 @@ was said. Every Copilot answer is scored:
 faithfulness = supported_claim_sentences / claim_sentences
 ```
 
-A sentence is supported when at least one cited chunk covers it — cosine similarity when a
-dense backend is loaded, IDF-weighted content-term coverage otherwise. The backend used is
-reported with the score.
+A sentence is supported when a cited passage covers it, **and** every figure in the sentence appears in that
+passage. Passages quoting the evaluation record must also contain every name used.
 
-**Current measured value on the benchmark question: 0.33** (1 of 3 sentences supported).
-This is a real finding, not a rounding error. Ranking answers restate figures that come
-from the evaluation — *"The next closest candidate is X at 0.20"* — and those figures are
-not in the resume text the citations point at. The metric is correctly calling that
-ungrounded. The fix is to cite the evaluation as a source alongside the resume chunks,
-which is open work; publishing 0.33 and naming the cause beats not measuring it.
+Measured with `make eval-groundedness`: 27 questions, 3 roles, 30 candidates.
+
+| | Before | After |
+|---|---|---|
+| Groundedness | 0.23 | **1.00** |
+| Wrong figures or names caught | not checked | **48 of 48** |
+
+The README used to say 0.33, from a single question; across 27 it was 0.23. Ranking answers quoted scores that no
+resume contains, so those sentences had no source. Answers now cite the stored evaluation record too.
+
+A score of 1.00 is only worth something if the scorer can say no, so the same run changes a figure or swaps in the
+wrong person in each good answer and checks that it is caught. The answers come from templates over stored results,
+which makes a perfect score reachable; free-form model text would score lower.
 
 ---
 
@@ -247,13 +258,14 @@ observable at `/ops/build` rather than assumed:
 
 ```
 make lint      # ruff
-make test      # 58 tests, 68% coverage
+make test      # 65 tests
 make eval      # retrieval quality gate
+make eval-groundedness
 make benchmark # latency regression gate
 ```
 
-Five CI jobs, gated in order: **lint → tests → (retrieval eval ‖ latency benchmark ‖ docker
-build + healthcheck)**.
+Six CI jobs: **lint → tests → (retrieval and groundedness eval ‖ latency benchmark ‖ docker
+build + healthcheck)**, plus the coordinator's build, tests and eval on a real Postgres server.
 
 `pytest` runs first and blocks everything downstream. It was previously absent from CI
 entirely — removed in commit `9a5d2b4` ("robust CI — remove pytest dependency") — and the
@@ -270,17 +282,15 @@ its generator, then asserts nDCG@5 has not regressed below a floor.
 
 Listed because they are the questions worth asking, not because they are resolved.
 
-1. **Groundedness is 0.33 on ranking answers.** Cause identified above: score figures come
-   from the evaluation, not the cited resume text. Fix is to cite the evaluation as a source.
-2. **Neither retriever handles negation.** "No production ML systems" scores similarly to
+1. **Neither retriever handles negation.** "No production ML systems" scores similarly to
    "shipped production ML systems". The screener works around it by comparing candidates
    against each other instead of against a threshold; the ranker does not.
-3. **The eval set is synthetic.** See the limitations section above.
-4. **Storage is a JSON file.** Writes are atomic (`os.replace`) and guarded by a lock, and
+2. **The eval set is synthetic.** See the limitations section above.
+3. **Storage is a JSON file.** Writes are atomic (`os.replace`) and guarded by a lock, and
    lookups are indexed, but it is single-process: the caches are per-worker, so two uvicorn
    workers can serve different cached answers. SQLite is the honest next step.
-5. **No concurrency measurement.** Every latency number here is single-threaded.
-6. **The LoRA pipeline is offline and not wired into serving.** `SummaryService` is
+4. **No concurrency measurement.** Every latency number here is single-threaded.
+5. **The LoRA pipeline is offline and not wired into serving.** `SummaryService` is
    rule-based and loads no causal LM. The eval gate compares an adapter against its base
    model on groundedness and refuses to promote without that comparison, but nothing in the
    request path consumes the result. `docs/training_results.md` states this.
@@ -300,6 +310,7 @@ app/
   graph/         LangGraph hiring workflow
   routers/       roles · candidates · copilot · documents · ats · agentic · ops
   finetuning/    offline LoRA/DPO pipeline + model-in-the-loop eval gate
+coordinator/     TypeScript app: candidate replies, scheduling, approvals (own README)
 eval/            build_labels.py · labels.json · harness.py
 scripts/         benchmark.py · seeding · fine-tuning entry points
 docs/            architecture · benchmark · eval_results · postmortem · training_results

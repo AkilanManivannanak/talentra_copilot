@@ -1,0 +1,78 @@
+# Coordinator
+
+Recruiting coordination, end to end: an agent reads a candidate's reply, prepares the next step, and waits for a person to approve it.
+
+![A reply on the left with the deciding words marked, the prepared booking on the right](../docs/media/coordinator.png)
+
+```bash
+npm ci
+npm run demo      # http://localhost:8787, invented people, no keys, no database to install
+```
+
+TypeScript, React, Node (Fastify) and Postgres. The demo runs on PGlite, which is Postgres compiled to WebAssembly, so both use the same SQL.
+
+## What happens to a reply
+
+| Step | Where |
+|---|---|
+| Quoted history is removed, so times we offered are not read as the candidate's choice | `server/interpret.ts` |
+| Contact details are removed, then a model reads it. Its answer must fit the schema, quote the message exactly and point at a time that was offered, or it is thrown away | `server/llm.ts` |
+| Rules read it too. If the two disagree, the reply is marked for a closer look | `server/agent.ts` |
+| One next step is prepared: book, offer new times, close, or answer | `server/agent.ts` |
+| **A person approves, edits, corrects or dismisses it** | `server/decide.ts` |
+| A Gmail draft is created, and the stage is updated in Talentra and Airtable | `server/connectors.ts` |
+
+## Where people stay in control
+
+- `approve()` is the only code that books, changes a stage or creates a message. The MCP server has no approve tool.
+- The agent never makes up an answer. It leaves a gap, and a reply with a gap cannot be approved.
+- If someone edits the reply so it no longer mentions the time being booked, approval is refused.
+- Postgres itself refuses a double booking, even when two people approve at the same moment.
+- Messages that try to instruct the system go straight to a person and never reach the model.
+- Every action goes into a hash-chained log. The app says so if an entry was altered.
+
+## How well does it read?
+
+Measured on 50 replies written after the rules were frozen, and scored once:
+
+| Reader | Read correctly | Harmful suggestions | Misses handed to a person |
+|---|---|---|---|
+| Rules only | 48% | 2 of 50 | 23 of 26 |
+| Model with the same checks | not measured yet | | |
+
+"Harmful" means suggesting a booking or closing an application when the person did not say that. Nothing happens without approval, but these are the errors that matter.
+
+**The first version of this test said 100%, and that was wrong.** The test replies had been written alongside the rules, and their wording had leaked in. A fresh set scored 42.5% with 5 harmful suggestions. The rules were then changed to suggest a booking only on a clear yes, and scored again on the new set above. Rules are the safety net here; the model is meant to do the reading.
+
+To measure a model: set `ANTHROPIC_API_KEY`, `AI_PRICE_IN` and `AI_PRICE_OUT`, then `npm run eval -- --model --write`.
+
+The replies are invented, by one author. Real ones will differ.
+
+## Running it for a team
+
+```bash
+cp .env.example .env                       # set DATABASE_URL
+npm ci && npm run build
+NEW_PASSWORD="a long passphrase" npm run user:add -- you@example.com "Your Name" admin
+npm start
+```
+
+Roles: **viewer** looks, **coordinator** handles replies, **admin** also sets the AI budget, interviewers and settings.
+
+**Time saved** stays blank until an admin enters how long a reply took before. It then counts only replies people handled in the app.
+
+**AI spending** is recorded per call. At the monthly limit, or when switched off, the rules take over.
+
+`npm run mcp` starts an MCP server that can list work and suggest times.
+
+## Not done yet
+
+- Gmail and Airtable are tested against stand-in servers, not live accounts. Talentra was tested live.
+- Gmail uses an access token you supply. There is no sign-in flow or refresh, so tokens expire.
+- Replies arrive by paste or through `/hooks/inbox`. The app does not watch a mailbox.
+- Interviewers' calendars are not synced. Block days in the app.
+- No team has used this for real work yet.
+
+## Tests
+
+`npm test` runs 30 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.

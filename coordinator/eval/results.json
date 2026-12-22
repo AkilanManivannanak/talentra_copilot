@@ -1,0 +1,45 @@
+[
+  {
+    "set": "dev",
+    "emails": 116,
+    "accuracy": 1,
+    "harmful": 0,
+    "misses_left_to_a_person": 0,
+    "misses": []
+  },
+  {
+    "set": "heldout",
+    "emails": 50,
+    "accuracy": 0.48,
+    "harmful": 2,
+    "misses_left_to_a_person": 23,
+    "misses": [
+      "t01 want confirm/1 got unclear/null: Hi there, thanks for getting back so quickly. I'd be glad to join on W",
+      "t04 want confirm/1 got unclear/null: Put Wednesday in the diary!",
+      "t06 want confirm/0 got question/null: Unless it's a hassle, could I have the Tuesday one?",
+      "t07 want confirm/2 got unclear/null: I moved some things around and can now do the 14th.",
+      "t11 want confirm/0 got unclear/null: Any of these is OK with me.",
+      "t15 want reschedule/null got unclear/null: I'm on shift until 6 every day that week.",
+      "t16 want reschedule/null got unclear/null: Those are all too early for me, I'm based in California.",
+      "t17 want reschedule/null got question/null: Is there anything on the weekend?",
+      "t18 want reschedule/null got question/null: Something urgent has come up with my family. Can we speak at a later d",
+      "t19 want reschedule/null got unclear/null: I have jury duty all week.",
+      "t20 want reschedule/null got question/null: Would February be out of the question?",
+      "t22 want reschedule/null got unclear/null: My exam was moved to Wednesday at 2, so I have to miss our interview.",
+      "t23 want reschedule/null got question/null: Do you have availability before the 12th?",
+      "t24 want reschedule/null got unclear/null: I need to postpone, my laptop died.",
+      "t26 want decline/null got unclear/null: I've chosen to go in a different direction. Thanks again.",
+      "t27 want decline/null got unclear/null: I'm pulling out of the process.",
+      "t28 want decline/null got unclear/null: Thanks, but I'm all set for now.",
+      "t29 want decline/null got unclear/null: My circumstances have changed and I'm not looking for a job any more.",
+      "t30 want decline/null got unclear/null: I'd rather not continue with the interviews.",
+      "t31 want decline/null got unclear/null: Having read the job description again, I don't think I'm suited to it.",
+      "t32 want decline/null got reschedule/null: Another company moved faster and I start there on Monday.",
+      "t33 want decline/null got unclear/null: No thank you, I'm not interested.",
+      "t34 want decline/null got unclear/null: I'm declining the interview invitation.",
+      "t40 want question/null got unclear/null: I'd like to know more about the team before I pick a time.",
+      "t44 want unclear/null got confirm/0: Tuesday or Thursday, depends on my babysitter.",
+      "t46 want unclear/null got confirm/1: I'll try for Wednesday but can't promise."
+    ]
+  }
+]
