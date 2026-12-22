@@ -34,6 +34,9 @@ class Evidence(BaseModel):
     snippet: str
     score: float
     chunk_id: str = ""
+    # "document" quotes an uploaded file. "evaluation" quotes the stored scoring record,
+    # so figures in an answer can be traced to where they were computed.
+    kind: Literal["document", "evaluation"] = "document"
     provenance: RetrievalProvenance | None = None
 
 

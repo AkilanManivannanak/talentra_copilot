@@ -193,3 +193,14 @@ def test_copilot_runs_targeted_skill_query() -> None:
     )
     assert "Akila Resume 2" in response.answer
     assert any("machine learning" in c.snippet.lower() for c in response.citations)
+
+
+def test_ranking_answer_cites_the_evaluation_and_is_fully_grounded() -> None:
+    from app.services.faithfulness import FaithfulnessScorer
+
+    service = build_service()
+    service._faithfulness = FaithfulnessScorer()
+    response = service.answer(question="Who is the strongest candidate?", role_id="role1", candidate_ids=[])
+    assert response.citations[0].kind == "evaluation"
+    assert "0.44" in response.citations[0].snippet
+    assert response.faithfulness.faithfulness == 1.0, response.faithfulness.unsupported

@@ -1,0 +1,261 @@
+{
+  "questions": 27,
+  "groundedness": 1.0,
+  "by_kind": {
+    "ranking": 1.0,
+    "comparison": 1.0,
+    "gap": 1.0,
+    "topic": 1.0
+  },
+  "corruptions_tried": 48,
+  "corruption_caught": 1,
+  "caught_by_type": {
+    "figure": "21/21",
+    "name": "27/27"
+  },
+  "rows": [
+    {
+      "role": "AI Engineer, Search & Retrieval",
+      "kind": "ranking",
+      "question": "Who is the strongest candidate?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "AI Engineer, Search & Retrieval",
+      "kind": "ranking",
+      "question": "Which candidate matches the most job requirements?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "AI Engineer, Search & Retrieval",
+      "kind": "ranking",
+      "question": "Who fits the role best?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "AI Engineer, Search & Retrieval",
+      "kind": "comparison",
+      "question": "Why is Elena Petrova ranked above Ayesha Siddiqui?",
+      "groundedness": 1.0,
+      "supported": 5,
+      "claims": 5,
+      "unsupported": []
+    },
+    {
+      "role": "AI Engineer, Search & Retrieval",
+      "kind": "comparison",
+      "question": "Compare Ayesha Siddiqui and Sofia Marchetti",
+      "groundedness": 1.0,
+      "supported": 5,
+      "claims": 5,
+      "unsupported": []
+    },
+    {
+      "role": "AI Engineer, Search & Retrieval",
+      "kind": "gap",
+      "question": "What gaps does Elena Petrova have?",
+      "groundedness": 1.0,
+      "supported": 1,
+      "claims": 1,
+      "unsupported": []
+    },
+    {
+      "role": "AI Engineer, Search & Retrieval",
+      "kind": "gap",
+      "question": "What is Hana Kobayashi missing requirements on?",
+      "groundedness": 1.0,
+      "supported": 1,
+      "claims": 1,
+      "unsupported": []
+    },
+    {
+      "role": "AI Engineer, Search & Retrieval",
+      "kind": "topic",
+      "question": "Who shows Python evidence?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "AI Engineer, Search & Retrieval",
+      "kind": "topic",
+      "question": "Who has Docker experience?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Machine Learning Platform Engineer",
+      "kind": "ranking",
+      "question": "Who is the strongest candidate?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Machine Learning Platform Engineer",
+      "kind": "ranking",
+      "question": "Which candidate matches the most job requirements?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Machine Learning Platform Engineer",
+      "kind": "ranking",
+      "question": "Who fits the role best?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Machine Learning Platform Engineer",
+      "kind": "comparison",
+      "question": "Why is Ayesha Siddiqui ranked above Elena Petrova?",
+      "groundedness": 1.0,
+      "supported": 5,
+      "claims": 5,
+      "unsupported": []
+    },
+    {
+      "role": "Machine Learning Platform Engineer",
+      "kind": "comparison",
+      "question": "Compare Elena Petrova and Marcus Bell",
+      "groundedness": 1.0,
+      "supported": 5,
+      "claims": 5,
+      "unsupported": []
+    },
+    {
+      "role": "Machine Learning Platform Engineer",
+      "kind": "gap",
+      "question": "What gaps does Ayesha Siddiqui have?",
+      "groundedness": 1.0,
+      "supported": 1,
+      "claims": 1,
+      "unsupported": []
+    },
+    {
+      "role": "Machine Learning Platform Engineer",
+      "kind": "gap",
+      "question": "What is Leila Haddadi missing requirements on?",
+      "groundedness": 1.0,
+      "supported": 1,
+      "claims": 1,
+      "unsupported": []
+    },
+    {
+      "role": "Machine Learning Platform Engineer",
+      "kind": "topic",
+      "question": "Who shows Python evidence?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Machine Learning Platform Engineer",
+      "kind": "topic",
+      "question": "Who has Docker experience?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Applied Scientist, Agentic Systems",
+      "kind": "ranking",
+      "question": "Who is the strongest candidate?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Applied Scientist, Agentic Systems",
+      "kind": "ranking",
+      "question": "Which candidate matches the most job requirements?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Applied Scientist, Agentic Systems",
+      "kind": "ranking",
+      "question": "Who fits the role best?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Applied Scientist, Agentic Systems",
+      "kind": "comparison",
+      "question": "Why is Diego Ramirez ranked above Ayesha Siddiqui?",
+      "groundedness": 1.0,
+      "supported": 5,
+      "claims": 5,
+      "unsupported": []
+    },
+    {
+      "role": "Applied Scientist, Agentic Systems",
+      "kind": "comparison",
+      "question": "Compare Ayesha Siddiqui and Lucia Fernandes",
+      "groundedness": 1.0,
+      "supported": 5,
+      "claims": 5,
+      "unsupported": []
+    },
+    {
+      "role": "Applied Scientist, Agentic Systems",
+      "kind": "gap",
+      "question": "What gaps does Diego Ramirez have?",
+      "groundedness": 1.0,
+      "supported": 1,
+      "claims": 1,
+      "unsupported": []
+    },
+    {
+      "role": "Applied Scientist, Agentic Systems",
+      "kind": "gap",
+      "question": "What is Leila Haddadi missing requirements on?",
+      "groundedness": 1.0,
+      "supported": 1,
+      "claims": 1,
+      "unsupported": []
+    },
+    {
+      "role": "Applied Scientist, Agentic Systems",
+      "kind": "topic",
+      "question": "Who shows Python evidence?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    },
+    {
+      "role": "Applied Scientist, Agentic Systems",
+      "kind": "topic",
+      "question": "Who has Docker experience?",
+      "groundedness": 1.0,
+      "supported": 4,
+      "claims": 4,
+      "unsupported": []
+    }
+  ]
+}

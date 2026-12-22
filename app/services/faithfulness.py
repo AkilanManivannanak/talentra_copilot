@@ -12,7 +12,13 @@ cosine similarity when the dense backend is installed, and by IDF-weighted conte
 coverage otherwise. Both paths report which backend produced the number, because a
 metric whose method is invisible is not a metric.
 
-Sentences carrying no content terms (pure connective text) are excluded from the
+Coverage alone is not enough: "Alice scored 0.91" overlaps heavily with a record saying
+"Alice scored 0.19". So a passage can only support a sentence when every figure in the
+sentence appears in that passage, and a passage quoting the evaluation record must also
+contain every name the sentence uses. `eval/groundedness.py` corrupts figures and names on
+purpose and checks that this catches them.
+
+Sentences carrying no content terms and no figures (pure connective text) are excluded from the
 denominator rather than counted as failures, and the excluded set is reported.
 """
 
@@ -27,6 +33,8 @@ from app.models.schemas import Evidence, FaithfulnessReport, SentenceGrounding
 from app.services.embeddings import LocalEmbedder
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9'\"(])")
+_FIGURE = re.compile(r"\d+(?:\.\d+)?")
+_CAPITALISED = re.compile(r"\b[A-Z][a-zA-Z]+")
 _WORD = re.compile(r"[a-zA-Z0-9_+#./-]+")
 
 # Terms that carry no verifiable claim; excluded when deciding whether a sentence
@@ -160,6 +168,19 @@ def _is_bare_number(token: str) -> bool:
         return False
 
 
+def _figures(text: str) -> set[str]:
+    return set(_FIGURE.findall(text))
+
+
+def _names(text: str) -> set[str]:
+    words = {word.lower() for word in _CAPITALISED.findall(text)}
+    return words - _FUNCTION_WORDS
+
+
+def _is_claim(sentence: str) -> bool:
+    return bool(_content_terms(sentence) or _figures(sentence))
+
+
 class FaithfulnessScorer:
     """Scores an answer against its own citations. Never calls out to a network service."""
 
@@ -184,7 +205,7 @@ class FaithfulnessScorer:
 
     def score(self, *, answer: str, citations: Sequence[Evidence]) -> FaithfulnessReport:
         sentences = split_sentences(answer)
-        claim_sentences = [s for s in sentences if _content_terms(s)]
+        claim_sentences = [s for s in sentences if _is_claim(s)]
         threshold = self.threshold
 
         if not claim_sentences:
@@ -213,6 +234,7 @@ class FaithfulnessScorer:
 
         passages = [f"{c.entity_name}. {c.snippet}" for c in citations]
         matrix = self._support_matrix(claim_sentences, passages)
+        self._apply_record_rules(matrix, claim_sentences, passages, citations)
 
         detail: list[SentenceGrounding] = []
         supported = 0
@@ -242,6 +264,24 @@ class FaithfulnessScorer:
             unsupported=unsupported,
             detail=detail,
         )
+
+    def _apply_record_rules(
+        self,
+        matrix: list[list[float]],
+        sentences: list[str],
+        passages: list[str],
+        citations: Sequence[Evidence],
+    ) -> None:
+        """Zero out support that rests on overlap while a figure or a name disagrees."""
+        lexical = self._lexical_matrix(sentences, passages)
+        for i, sentence in enumerate(sentences):
+            figures, names = _figures(sentence), _names(sentence)
+            for j, (passage, citation) in enumerate(zip(passages, citations, strict=True)):
+                if not figures <= _figures(passage):
+                    matrix[i][j] = 0.0
+                elif citation.kind == "evaluation":
+                    # A short structured record: exact terms are the right test, not cosine.
+                    matrix[i][j] = lexical[i][j] if names <= _names(passage) else 0.0
 
     # -- backends ----------------------------------------------------------
 

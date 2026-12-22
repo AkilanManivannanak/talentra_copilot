@@ -279,11 +279,15 @@ class CopilotService:
                 else f"{left.candidate_name} is not actually ranked above {right.candidate_name}; {right.candidate_name} currently ranks higher"
             )
             answer = (
-                f"{intro} for {role_name}. {winner.candidate_name} scored {winner.overall_score:.2f} with {winner.matched_requirements} matched requirements, "
-                f"while {loser.candidate_name} scored {loser.overall_score:.2f} with {loser.matched_requirements} matched requirements. "
+                f"{intro} for {role_name}. {winner.candidate_name} scored {winner.overall_score:.2f} with {winner.matched_requirements} matched requirements. "
+                f"{loser.candidate_name} scored {loser.overall_score:.2f} with {loser.matched_requirements} matched requirements. "
                 f"{self._strength_sentence(winner)} {self._gap_sentence(loser)}"
             )
-            citations = self._comparison_citations(winner, loser)
+            citations = [
+                self._evaluation_record(winner, ranked, role_name, above=loser),
+                self._evaluation_record(loser, ranked, role_name),
+                *self._comparison_citations(winner, loser),
+            ]
             reasoning_trace.append(
                 "Compared the named candidates directly from their requirement-level evaluations."
             )
@@ -300,7 +304,10 @@ class CopilotService:
             reasoning_trace.append("Answered a candidate-specific gap question from evaluation assessments.")
             return CopilotAnswerResponse(
                 answer=answer,
-                citations=self._top_evaluation_citations(candidate, covered=False),
+                citations=[
+                    self._evaluation_record(candidate, ranked, role_name),
+                    *self._top_evaluation_citations(candidate, covered=False),
+                ],
                 reasoning_trace=reasoning_trace,
             )
 
@@ -308,7 +315,7 @@ class CopilotService:
         runner_up = ranked[1] if len(ranked) > 1 else None
         answer = (
             f"Based on the evaluation results, {winner.candidate_name} is the strongest candidate for {role_name}. "
-            f"They scored {winner.overall_score:.2f} and matched {winner.matched_requirements} requirement(s)."
+            f"{winner.candidate_name} scored {winner.overall_score:.2f} and matched {winner.matched_requirements} requirement(s)."
         )
         if runner_up:
             answer += (
@@ -317,10 +324,12 @@ class CopilotService:
             )
         else:
             answer += f" {self._strength_sentence(winner)}"
+        citations = [self._evaluation_record(winner, ranked, role_name)]
+        if runner_up:
+            citations.append(self._evaluation_record(runner_up, ranked, role_name))
+        citations.extend(self._top_evaluation_citations(winner))
         reasoning_trace.append("Returned the top-ranked candidate from the evaluation pipeline.")
-        return CopilotAnswerResponse(
-            answer=answer, citations=self._top_evaluation_citations(winner), reasoning_trace=reasoning_trace
-        )
+        return CopilotAnswerResponse(answer=answer, citations=citations, reasoning_trace=reasoning_trace)
 
     def _answer_from_targeted_query(
         self,
@@ -367,12 +376,16 @@ class CopilotService:
         candidate_hits.sort(key=lambda item: (item[2], item[0].overall_score), reverse=True)
         winner, citations, avg_score = candidate_hits[0]
         answer = (
-            f"For the focused question '{question}', {winner.candidate_name} shows the strongest direct evidence. "
-            f"Their targeted evidence score is {avg_score:.2f}."
+            f"{winner.candidate_name} shows the strongest direct evidence for '{focus_query}'. "
+            f"{winner.candidate_name}'s targeted evidence score is {avg_score:.2f}."
         )
         if len(candidate_hits) > 1:
             runner_up, _, runner_score = candidate_hits[1]
             answer += f" The next closest candidate is {runner_up.candidate_name} at {runner_score:.2f}."
+        citations = [
+            self._topic_record(hit_candidate, focus_query, score, position, len(candidate_hits))
+            for position, (hit_candidate, _, score) in enumerate(candidate_hits[:2], start=1)
+        ] + citations
         answer += f" This is evidence for the specific topic '{focus_query}', not the overall role ranking."
         return CopilotAnswerResponse(answer=answer, citations=citations, reasoning_trace=reasoning_trace)
 
@@ -403,6 +416,55 @@ class CopilotService:
             )
             for item in hits
         ]
+
+    def _evaluation_record(
+        self,
+        candidate: CandidateEvaluation,
+        ranked: list[CandidateEvaluation],
+        role_name: str,
+        above: CandidateEvaluation | None = None,
+    ) -> Evidence:
+        """The stored scoring record, written from the evaluation and never from the answer.
+
+        Ranking answers quote figures the ranker computed. No resume contains them, so
+        citing only resume text left those sentences without a source."""
+        rank = next(i for i, c in enumerate(ranked, start=1) if c.candidate_id == candidate.candidate_id)
+        covered = [f"{a.requirement.text} ({a.score:.2f})" for a in candidate.assessments if a.covered]
+        gaps = [f"{a.requirement.text} ({a.score:.2f})" for a in candidate.assessments if not a.covered]
+        parts = [
+            f"Evaluation of {candidate.candidate_name} for {role_name}: rank {rank} of {len(ranked)}, "
+            f"overall score {candidate.overall_score:.2f}, "
+            f"{candidate.matched_requirements} of {len(candidate.assessments)} requirements matched."
+        ]
+        if above is not None:
+            parts.append(f"Ranked above {above.candidate_name}, who scored {above.overall_score:.2f}.")
+        parts.append(f"Covered: {'; '.join(covered) or 'none'}.")
+        parts.append(f"Missing or weak: {'; '.join(gaps) or 'no major gaps'}.")
+        return Evidence(
+            document_id="evaluation",
+            filename="evaluation record",
+            entity_id=candidate.candidate_id,
+            entity_name=candidate.candidate_name,
+            snippet=" ".join(parts),
+            score=candidate.overall_score,
+            kind="evaluation",
+        )
+
+    def _topic_record(
+        self, candidate: CandidateEvaluation, topic: str, score: float, position: int, total: int
+    ) -> Evidence:
+        return Evidence(
+            document_id="evaluation",
+            filename="topic evidence record",
+            entity_id=candidate.candidate_id,
+            entity_name=candidate.candidate_name,
+            snippet=(
+                f"Direct evidence of {candidate.candidate_name} on the specific topic '{topic}': "
+                f"targeted score {score:.2f}, position {position} of {total}. Covers this topic only, not overall."
+            ),
+            score=score,
+            kind="evaluation",
+        )
 
     def _top_evaluation_citations(
         self, candidate: CandidateEvaluation, covered: bool | None = None
@@ -440,10 +502,10 @@ class CopilotService:
         if not strengths:
             return f"The retrieved evidence for {candidate.candidate_name} is generally weak across the tracked requirements."
         parts = [f"{item.requirement.text} ({item.score:.2f})" for item in strengths]
-        return f"Their strongest requirement coverage is {', '.join(parts)}."
+        return f"{candidate.candidate_name}'s strongest requirement coverage is {', '.join(parts)}."
 
     def _gap_sentence(self, candidate: CandidateEvaluation) -> str:
         gaps = [a.requirement.text for a in candidate.assessments if not a.covered][:2]
         if not gaps:
-            return f"{candidate.candidate_name} does not show major uncovered requirements in the current evaluation."
+            return f"{candidate.candidate_name} has no major gaps in the current evaluation."
         return f"Main weaker areas for {candidate.candidate_name}: {', '.join(gaps)}."

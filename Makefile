@@ -1,4 +1,4 @@
-.PHONY: setup test lint eval eval-ablation benchmark smoke run-api run-ui docker labels
+.PHONY: setup test lint eval eval-ablation eval-groundedness benchmark smoke run-api run-ui docker labels
 
 setup:
 	python3 -m venv .venv && . .venv/bin/activate && \
@@ -21,6 +21,9 @@ eval:
 
 eval-ablation:
 	python eval/harness.py --ablation --k 5
+
+eval-groundedness:  ## are Copilot answers supported by what they cite?
+	python eval/groundedness.py
 
 benchmark:
 	python scripts/benchmark.py
