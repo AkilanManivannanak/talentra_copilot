@@ -11,7 +11,10 @@ import { connected, deliver } from "./connectors.ts";
 import { type Db, one } from "./db.ts";
 import { approve, correct, dismiss } from "./decide.ts";
 import { INTENTS } from "./interpret.ts";
-import { type ModelConfig, monthSpend } from "./llm.ts";
+import { type ModelConfig, logCall, modelStatus, monthSpend } from "./llm.ts";
+import { backtest } from "./backtest.ts";
+import { accessToken, beginConnect, disconnect, finishConnect, googleReady, pullBusy, sync } from "./google.ts";
+import { prepare } from "./prep.ts";
 import { ics, label } from "./scheduling.ts";
 import { resetDemo } from "./seed.ts";
 
@@ -119,6 +122,11 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
   app.post("/api/proposals/:id/approve", work, async (request) => {
     const { id } = Id.parse(request.params);
     const body = z.object({ version: z.number().int(), draft: z.string().max(10_000), seconds: Seconds }).parse(request.body);
+    if (!demo) {
+      // Look at the calendar once more right before booking. If Google is down, the last copy still counts.
+      const token = await accessToken(db, env).catch(() => null);
+      if (token) await pullBusy(db, env, token, now()).catch(() => {});
+    }
     await approve(db, request.user, id, body, now());
     await deliver(db, id, env);
     return { outbox: await db.query("select channel, status, error from outbox where proposal_id = $1 order by id", [id]) };
@@ -169,7 +177,7 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
   app.post("/api/candidates/:id/offer", work, async (request) => ({ proposalId: await suggestTimes(db, Id.parse(request.params).id, request.user.email, now()) }));
 
   // --- interviewers and the times they cannot do ---
-  app.get("/api/interviewers", read, async () => db.query("select id, name, email, timezone, start_hour, end_hour, (select count(*)::int from busy b where b.interviewer_id = v.id and b.ends_at > now()) as blocks from interviewers v order by name"));
+  app.get("/api/interviewers", read, async () => db.query("select id, name, email, timezone, start_hour, end_hour, calendar_note, (select count(*)::int from busy b where b.interviewer_id = v.id and b.ends_at > now()) as blocks from interviewers v order by name"));
   app.post("/api/interviewers", admin, async (request) => {
     const v = z.object({ name: z.string().trim().min(1).max(120), email: z.email(), timezone: Zone.default("America/New_York"), startHour: z.number().int().min(0).max(23).default(9), endHour: z.number().int().min(1).max(24).default(17) })
       .refine((x) => x.endHour > x.startHour, "The day has to end after it starts.").parse(request.body);
@@ -191,6 +199,83 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
       await audit(q, request.user.email, "blocked days", "calendar", t);
     });
     return { blocked: people.length };
+  });
+
+  // --- Google: replies in, drafts out, busy times ---
+  if (!demo) {
+    const secure = env.APP_URL?.startsWith("https://") ? "; Secure" : "";
+    app.post("/api/google/connect", admin, async (request, reply) => {
+      const { url, state } = await beginConnect(db, env, request.user.id);
+      reply.header("set-cookie", `google_state=${state}; HttpOnly; SameSite=Lax; Path=/google; Max-Age=600${secure}`);
+      return { url };
+    });
+    app.get("/google/callback", async (request, reply) => {
+      const q = z.object({ code: z.string().optional(), state: z.string().default(""), error: z.string().optional() }).parse(request.query);
+      const cookie = request.headers.cookie?.match(/(?:^|; )google_state=([\w-]+)/)?.[1] ?? "";
+      let result = "connected";
+      try {
+        if (!q.code) throw new UserError("Google sign-in was cancelled.");
+        await finishConnect(db, env, { code: q.code, state: q.state, cookie });
+      } catch (error) {
+        result = error instanceof UserError ? error.message : "Google did not answer. Please try again.";
+      }
+      reply.header("set-cookie", `google_state=; HttpOnly; SameSite=Lax; Path=/google; Max-Age=0${secure}`);
+      return reply.redirect(`/?google=${encodeURIComponent(result)}`);
+    });
+    app.post("/api/google/sync", work, async () => {
+      try {
+        return await sync(db, model, env, now());
+      } catch (error) {
+        throw error instanceof UserError ? error : new UserError("Google did not answer. Try again in a minute.", 502);
+      }
+    });
+    app.delete("/api/google", admin, async (request) => {
+      await disconnect(db, env, request.user.email);
+      return { ok: true };
+    });
+  }
+  app.get("/api/google", read, async () => {
+    const row = await one<{ mailbox: string; last_sync: Date | null; problem: string | null }>(db, "select mailbox, last_sync, problem from google_connection");
+    return { available: !demo && googleReady(env), mailbox: row?.mailbox ?? null, lastSync: row?.last_sync ?? null, problem: row?.problem ?? null };
+  });
+
+  // --- call prep ---
+  app.get("/api/accounts", read, async () => db.query("select a.id, a.name, a.ticker, (select count(*)::int from account_notes n where n.account_id = a.id) as notes, (select max(b.id) from briefs b where b.account_id = a.id) as brief from accounts a order by a.name"));
+  app.post("/api/accounts", work, async (request) => {
+    const a = z.object({ name: z.string().trim().min(1).max(120), ticker: z.string().trim().regex(/^[A-Za-z.-]{1,10}$/, "A ticker is letters only, like JPM.").nullable().default(null) }).parse(request.body);
+    const row = await one<{ id: number }>(db, "insert into accounts (name, ticker) values ($1, upper($2)) on conflict (name) do nothing returning id", [a.name, a.ticker]);
+    if (!row) throw new UserError("This company is already here.", 409);
+    await db.tx((q) => audit(q, request.user.email, "added", `company:${row.id}`));
+    return row;
+  });
+  app.post("/api/accounts/:id/notes", work, async (request) => {
+    const { id } = Id.parse(request.params);
+    const n = z.object({ date: z.iso.date(), body: z.string().trim().min(3).max(20_000) }).parse(request.body);
+    if (!(await one(db, "select 1 from accounts where id = $1", [id]))) throw new UserError("Company not found.", 404);
+    await db.query("insert into account_notes (account_id, happened_on, body) values ($1,$2,$3)", [id, n.date, n.body]);
+    await db.tx((q) => audit(q, request.user.email, "added note", `company:${id}`));
+    return { ok: true };
+  });
+  app.post("/api/accounts/:id/brief", work, async (request) => ({ id: await prepare(db, model, env, request.user, Id.parse(request.params).id) }));
+  app.get("/api/briefs/:id", read, async (request) => {
+    const row = await one(db, "select b.*, a.name as company from briefs b join accounts a on a.id = b.account_id where b.id = $1", [Id.parse(request.params).id]);
+    if (!row) throw new UserError("Not found.", 404);
+    return row;
+  });
+  app.post("/api/briefs/:id/useful", work, async (request) => {
+    const { id } = Id.parse(request.params);
+    const { useful } = z.object({ useful: z.boolean() }).parse(request.body);
+    await db.query("update briefs set useful = $2 where id = $1", [id, useful]);
+    return { ok: true };
+  });
+
+  // --- try it on old replies first ---
+  app.post("/api/backtest", work, async (request) => {
+    const { rows } = z.object({ rows: z.array(z.object({ text: z.string().trim().min(1).max(5000), intent: z.enum(INTENTS) })).min(1, "Add at least one reply.").max(300, "Use 300 replies or fewer.") }).parse(request.body);
+    const usable = await modelStatus(db, model);
+    const result = await backtest(rows, "model" in usable ? usable.model : null, logCall(db));
+    await db.tx((q) => audit(q, request.user.email, "tested on past replies", "backtest", { replies: result.replies, right: result.right, harmful: result.harmful }));
+    return { ...result, reader: "model" in usable ? usable.model.model : usable.why };
   });
 
   // --- interviews ---
@@ -227,9 +312,10 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
     budget: await getSetting(db, "monthly_budget_usd", 20),
     spent: await monthSpend(db),
     calls: await db.query("select outcome, count(*)::int as calls, sum(input_tokens)::int as input, sum(output_tokens)::int as output, percentile_cont(0.5) within group (order by latency_ms)::int as median_ms from ai_calls where at >= date_trunc('month', now()) group by outcome order by 2 desc"),
-    connected: connected(env),
+    connected: { ...connected(env), "sec filings": Boolean(env.SEC_USER_AGENT) },
     learned: await db.query("select l.phrase, l.intent, u.name as taught_by from learned_phrases l join users u on u.id = l.created_by order by l.phrase"),
     baselineMinutes: await getSetting<number | null>(db, "baseline_minutes", null),
+    briefs: await one(db, "select count(*)::int as made, count(*) filter (where useful)::int as useful, count(*) filter (where useful is false)::int as not_useful from briefs"),
   }));
   app.put("/api/settings", admin, async (request) => {
     const changes = z.object({ ai_enabled: z.boolean(), monthly_budget_usd: z.number().min(0).max(100_000), baseline_minutes: z.number().min(0.5).max(240).nullable() }).partial().parse(request.body);

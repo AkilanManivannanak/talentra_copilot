@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { api } from "./api.ts";
 import { INTENT } from "./desk.tsx";
+import { Backtest, Google } from "./tools.tsx";
 import { Page, useLoad } from "./pages.tsx";
 
 interface Numbers { handled: number; corrected: number; medianSeconds: number | null; baselineMinutes: number | null; hoursSaved: number | null }
 interface Ai { model: string | null; enabled: boolean; budget: number; spent: number; connected: Record<string, boolean>; learned: { phrase: string; intent: string; taught_by: string }[] }
 
-export function Results({ isAdmin }: { isAdmin: boolean }) {
+export function Results({ isAdmin, canWork }: { isAdmin: boolean; canWork: boolean }) {
   const numbers = useLoad<Numbers>("/api/results");
   const ai = useLoad<Ai>("/api/ai");
   const [error, setError] = useState("");
@@ -57,8 +58,11 @@ export function Results({ isAdmin }: { isAdmin: boolean }) {
           </form>
         )}
       </div>
+      <h3>Google</h3>
+      <Google isAdmin={isAdmin} canWork={canWork} />
+      {canWork && <><h3>Test it on past replies</h3><Backtest /></>}
       <h3>Connected tools</h3>
-      <ul className="chips">{Object.entries(a.connected).map(([name, on]) => <li key={name} className={on ? "on" : ""}>{name[0]!.toUpperCase() + name.slice(1)}{on ? "" : " (not connected)"}</li>)}</ul>
+      <ul className="chips">{Object.entries(a.connected).map(([name, on]) => <li key={name} className={on ? "on" : ""}>{name === "sec filings" ? "SEC filings" : name[0]!.toUpperCase() + name.slice(1)}{on ? "" : " (not connected)"}</li>)}</ul>
       <h3>Taught by your team</h3>
       {a.learned.length === 0 ? <p className="hint">When you change a reading, mark the words that show it. They appear here.</p> : (
         <ul className="rows">{a.learned.map((l) => <li key={l.phrase}><div><strong>"{l.phrase}"</strong><span>{INTENT[l.intent]}, taught by {l.taught_by}</span></div>{isAdmin && <button onClick={() => void api("/api/learned", "DELETE", { phrase: l.phrase }).then(ai.load)}>Forget</button>}</li>)}</ul>

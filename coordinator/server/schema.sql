@@ -127,3 +127,47 @@ create table if not exists audit (
   prev_hash text not null,
   hash text not null
 );
+
+-- Added after the first release, so existing databases pick these up on start.
+alter table messages add column if not exists thread_id text;
+alter table messages add column if not exists rfc_id text;
+alter table messages add column if not exists subject text;
+alter table busy add column if not exists source text not null default 'manual';
+alter table interviewers add column if not exists calendar_note text;
+
+create table if not exists google_connection (
+  id integer primary key default 1 check (id = 1),
+  mailbox text not null,
+  refresh_token text not null, -- encrypted, see google.ts
+  connected_by integer not null references users(id),
+  last_sync timestamptz,
+  problem text
+);
+create table if not exists oauth_states (
+  state_hash text primary key,
+  user_id integer not null references users(id) on delete cascade,
+  expires_at timestamptz not null
+);
+create table if not exists accounts (
+  id integer generated always as identity primary key,
+  name text not null unique,
+  ticker text
+);
+create table if not exists account_notes (
+  id integer generated always as identity primary key,
+  account_id integer not null references accounts(id) on delete cascade,
+  happened_on date not null,
+  body text not null
+);
+create table if not exists briefs (
+  id integer generated always as identity primary key,
+  account_id integer not null references accounts(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  created_by integer not null references users(id),
+  written_by text not null,
+  lines jsonb not null,
+  sources jsonb not null,
+  dropped integer not null default 0,
+  gaps jsonb not null default '[]',
+  useful boolean
+);

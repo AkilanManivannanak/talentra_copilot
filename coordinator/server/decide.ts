@@ -33,6 +33,9 @@ export async function approve(db: Db, user: User, id: number, input: { version: 
 
       let stage: string | null = null;
       if (action.type === "book") {
+        // The calendar may have changed since this time was offered.
+        const clash = await one(q, "select 1 from busy where interviewer_id = $1 and tstzrange(starts_at, ends_at) && tstzrange($2, $3)", [action.interviewerId, action.slot.start, action.slot.end]);
+        if (clash) throw new UserError("The interviewer is no longer free at that time. Change the reading to offer new times.", 409);
         await q.query("update interviews set status = 'cancelled' where candidate_id = $1 and status = 'booked'", [candidate.id]);
         await q.query("insert into interviews (candidate_id, interviewer_id, starts_at, ends_at) values ($1,$2,$3,$4)", [candidate.id, action.interviewerId, action.slot.start, action.slot.end]);
         stage = "Interview";
@@ -45,7 +48,9 @@ export async function approve(db: Db, user: User, id: number, input: { version: 
       if (action.type !== "reply" && action.type !== "none") await q.query("update offers set status = 'closed' where candidate_id = $1 and status = 'open'", [candidate.id]);
       if (action.type === "offer") await q.query("insert into offers (candidate_id, interviewer_id, slots) values ($1,$2,$3)", [candidate.id, action.interviewerId, JSON.stringify(action.slots)]);
 
-      await queue(q, id, "gmail_draft", { to: candidate.email, subject: `Your ${candidate.role_title} interview`, body: input.draft });
+      const mail = await one<{ thread_id: string | null; rfc_id: string | null; subject: string | null }>(q, "select thread_id, rfc_id, subject from messages where id = $1", [proposal.message_id]);
+      const subject = mail?.thread_id && mail.subject ? (/^re:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject}`) : `Your ${candidate.role_title} interview`;
+      await queue(q, id, "gmail_draft", { to: candidate.email, subject, body: input.draft, thread: mail?.thread_id ?? null, replyTo: mail?.rfc_id ?? null });
       if (stage) {
         await q.query("update candidates set stage = $1 where id = $2", [stage, candidate.id]);
         await queue(q, id, "talentra_stage", { candidate: candidate.talentra_id, stage });

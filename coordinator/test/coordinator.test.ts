@@ -19,7 +19,7 @@ const servers: { close(): void }[] = [];
 async function fresh(): Promise<Db> {
   const opened = await openDb(process.env.TEST_DATABASE_URL);
   if (process.env.TEST_DATABASE_URL)
-    await opened.query("truncate users, sessions, candidates, interviewers, busy, interviews, offers, messages, proposals, corrections, learned_phrases, outbox, ai_calls, settings, audit restart identity cascade");
+    await opened.query("truncate users, sessions, candidates, interviewers, busy, interviews, offers, messages, proposals, corrections, learned_phrases, outbox, ai_calls, settings, audit, google_connection, oauth_states, accounts, account_notes, briefs restart identity cascade");
   return opened;
 }
 async function start(options: { model?: ModelConfig; env?: Record<string, string> } = {}) {

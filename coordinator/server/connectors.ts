@@ -1,4 +1,5 @@
 import type { Db } from "./db.ts";
+import { accessToken, googleReady } from "./google.ts";
 
 interface Item { id: number; channel: string; payload: Record<string, string | null> }
 type Env = Record<string, string | undefined>;
@@ -27,9 +28,9 @@ const encodeHeader = (value: string) => {
 const CHANNELS: Record<string, (p: Item["payload"], env: Env) => Promise<void>> = {
   /** Creates a draft in the recruiter's Gmail. It deliberately does not send. */
   async gmail_draft(p, env) {
-    const token = need(env.GMAIL_ACCESS_TOKEN, "Gmail");
-    const mime = [`To: ${encodeHeader(p.to!)}`, `Subject: ${encodeHeader(p.subject!)}`, "MIME-Version: 1.0", 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", Buffer.from(p.body!).toString("base64")].join("\r\n");
-    await send(`${env.GMAIL_URL ?? "https://gmail.googleapis.com"}/gmail/v1/users/me/drafts`, "POST", { message: { raw: Buffer.from(mime).toString("base64url") } }, token);
+    const token = need(env.GMAIL_ACCESS_TOKEN, "Google");
+    const mime = [`To: ${encodeHeader(p.to!)}`, `Subject: ${encodeHeader(p.subject!)}`, ...(p.replyTo ? [`In-Reply-To: ${encodeHeader(p.replyTo)}`, `References: ${encodeHeader(p.replyTo)}`] : []), "MIME-Version: 1.0", 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", Buffer.from(p.body!).toString("base64")].join("\r\n");
+    await send(`${env.GMAIL_URL ?? env.GOOGLE_TEST_URL ?? "https://gmail.googleapis.com"}/gmail/v1/users/me/drafts`, "POST", { message: { raw: Buffer.from(mime).toString("base64url"), ...(p.thread ? { threadId: p.thread } : {}) } }, token);
   },
   /** Moves the candidate in Talentra's own pipeline. */
   async talentra_stage(p, env) {
@@ -50,6 +51,7 @@ export async function deliver(db: Db, proposalId: number, env: Env = process.env
     let status = "done";
     let error: string | null = null;
     try {
+      if (item.channel === "gmail_draft" && googleReady(env)) env = { ...env, GMAIL_ACCESS_TOKEN: (await accessToken(db, env)) ?? env.GMAIL_ACCESS_TOKEN };
       await CHANNELS[item.channel]!(item.payload, env);
     } catch (caught) {
       status = caught instanceof NotConnected ? "not_connected" : "failed";
@@ -60,7 +62,6 @@ export async function deliver(db: Db, proposalId: number, env: Env = process.env
 }
 
 export const connected = (env: Env = process.env) => ({
-  gmail: Boolean(env.GMAIL_ACCESS_TOKEN),
   talentra: Boolean(env.TALENTRA_URL),
   airtable: Boolean(env.AIRTABLE_TOKEN && env.AIRTABLE_BASE && env.AIRTABLE_TABLE),
 });

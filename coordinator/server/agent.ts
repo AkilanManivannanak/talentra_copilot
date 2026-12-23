@@ -1,7 +1,7 @@
 import { audit } from "./audit.ts";
 import { type Db, type Queryable, one } from "./db.ts";
 import { type Intent, type Reading, interpret } from "./interpret.ts";
-import { type ModelConfig, logCall, monthSpend, readWithModel } from "./llm.ts";
+import { type ModelConfig, logCall, modelStatus, readWithModel } from "./llm.ts";
 import { type Calendar, type Constraints, type Slot, findSlots, label, readConstraints } from "./scheduling.ts";
 
 export type Action =
@@ -108,19 +108,17 @@ export async function readMessage(db: Queryable, model: ModelConfig | null, cand
   const rules = interpret(body, slots, candidate.timezone, learned);
   // Messages that try to instruct the system are never sent to a model.
   const hostile = /instructions to the system|beyond the candidate/.test(rules.reason);
-  if (!model || hostile) return { reading: rules, source: "rules", care: rules.intent === "confirm" || rules.intent === "decline" || hostile };
+  const usable = hostile ? { why: "rules" } : await modelStatus(db, model);
+  if ("why" in usable) return { reading: rules, source: usable.why, care: hostile || usable.why !== "rules" || rules.intent === "confirm" || rules.intent === "decline" };
 
-  if (!(await getSetting(db, "ai_enabled", true))) return { reading: rules, source: "rules (AI off)", care: true };
-  if ((await monthSpend(db)) >= (await getSetting(db, "monthly_budget_usd", 20))) return { reading: rules, source: "rules (budget reached)", care: true };
-
-  const { reading, outcome } = await readWithModel(model, body, slots, candidate.timezone, [candidate.name], learned, logCall(db));
+  const { reading, outcome } = await readWithModel(usable.model, body, slots, candidate.timezone, [candidate.name], learned, logCall(db));
   if (!reading) return { reading: rules, source: `rules (${outcome})`, care: true };
   // Two independent readers that land on different actions deserve a slower look.
   const disagree = rules.intent !== "unclear" && (rules.intent !== reading.intent || rules.slot !== reading.slot);
-  return { reading, source: model.model, care: disagree };
+  return { reading, source: usable.model.model, care: disagree };
 }
 
-export async function receive(db: Db, model: ModelConfig | null, input: { from: string; body: string; externalId?: string }, now = new Date()): Promise<{ proposalId: number; duplicate: boolean }> {
+export async function receive(db: Db, model: ModelConfig | null, input: { from: string; body: string; externalId?: string; threadId?: string; rfcId?: string; subject?: string }, now = new Date()): Promise<{ proposalId: number; duplicate: boolean }> {
   const candidate = await one<Candidate>(db, "select * from candidates where email = lower($1)", [input.from]);
   if (!candidate) throw new UserError("No candidate has this email address.", 404);
   if (input.externalId) {
@@ -131,8 +129,8 @@ export async function receive(db: Db, model: ModelConfig | null, input: { from: 
   const step = await plan(db, candidate, reading, input.body, now);
   return db.tx(async (q) => {
     const message = await one<{ id: number }>(q,
-      "insert into messages (external_id, candidate_id, body, received_at) values ($1,$2,$3,$4) on conflict (external_id) do nothing returning id",
-      [input.externalId ?? null, candidate.id, input.body, now]);
+      "insert into messages (external_id, candidate_id, body, received_at, thread_id, rfc_id, subject) values ($1,$2,$3,$4,$5,$6,$7) on conflict (external_id) do nothing returning id",
+      [input.externalId ?? null, candidate.id, input.body, now, input.threadId ?? null, input.rfcId ?? null, input.subject ?? null]);
     if (!message) throw new UserError("This message is already being handled.", 409);
     const proposal = await one<{ id: number }>(q,
       `insert into proposals (message_id, candidate_id, intent, action, draft, quote, reason, source, needs_care, created_at)

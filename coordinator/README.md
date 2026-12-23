@@ -1,6 +1,9 @@
 # Coordinator
 
-Recruiting coordination, end to end: an agent reads a candidate's reply, prepares the next step, and waits for a person to approve it.
+Two agents that take routine work off a team, with a person making every decision:
+
+- **Recruiting coordination:** reads a candidate's reply, prepares the booking or answer, and waits for approval.
+- **Call prep:** turns past meeting notes and SEC filings into a one-page brief. Click any line to see the words it came from.
 
 ![A reply on the left with the deciding words marked, the prepared booking on the right](../docs/media/coordinator.png)
 
@@ -21,6 +24,12 @@ TypeScript, React, Node (Fastify) and Postgres. The demo runs on PGlite, which i
 | One next step is prepared: book, offer new times, close, or answer | `server/agent.ts` |
 | **A person approves, edits, corrects or dismisses it** | `server/decide.ts` |
 | A Gmail draft is created, and the stage is updated in Talentra and Airtable | `server/connectors.ts` |
+
+## Call prep
+
+A line reaches the brief only if its quote is really in the source it names and every number in it is in that quote. The rest are removed, and the brief says how many. Without a model it quotes the sources directly.
+
+SEC data comes from the SEC's public APIs. It stays off until you set `SEC_USER_AGENT`, because the SEC asks automated tools to identify themselves.
 
 ## Where people stay in control
 
@@ -44,6 +53,8 @@ Measured on 50 replies written after the rules were frozen, and scored once:
 
 **The first version of this test said 100%, and that was wrong.** The test replies had been written alongside the rules, and their wording had leaked in. A fresh set scored 42.5% with 5 harmful suggestions. The rules were then changed to suggest a booking only on a clear yes, and scored again on the new set above. Rules are the safety net here; the model is meant to do the reading.
 
+**Before a team relies on it,** they can paste replies they already handled into Results and see what it would have done. Nothing is stored.
+
 To measure a model: set `ANTHROPIC_API_KEY`, `AI_PRICE_IN` and `AI_PRICE_OUT`, then `npm run eval -- --model --write`.
 
 The replies are invented, by one author. Real ones will differ.
@@ -51,7 +62,7 @@ The replies are invented, by one author. Real ones will differ.
 ## Running it for a team
 
 ```bash
-cp .env.example .env                       # set DATABASE_URL
+cp .env.example .env                       # set DATABASE_URL; for Google see GOOGLE_SETUP.md
 npm ci && npm run build
 NEW_PASSWORD="a long passphrase" npm run user:add -- you@example.com "Your Name" admin
 npm start
@@ -83,12 +94,12 @@ The demo is shared and has open sign-in. It holds invented people only, and refr
 
 ## Not done yet
 
-- Gmail and Airtable are tested against stand-in servers, not live accounts. Talentra was tested live.
-- Gmail uses an access token you supply. There is no sign-in flow or refresh, so tokens expire.
-- Replies arrive by paste or through `/hooks/inbox`. The app does not watch a mailbox.
-- Interviewers' calendars are not synced. Block days in the app.
+- Google, Airtable and the SEC are tested against stand-in servers, not live accounts. Talentra was tested live.
+- Approved interviews are not written to Google Calendar. Download the calendar file instead.
+- Meeting notes are typed or pasted. There is no CRM connection.
+- The background check runs inside the app, so run one copy of it.
 - No team has used this for real work yet.
 
 ## Tests
 
-`npm test` runs 31 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.
+`npm test` runs 43 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.

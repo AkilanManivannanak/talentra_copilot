@@ -1,5 +1,6 @@
 import { buildApp } from "./app.ts";
 import { openDb } from "./db.ts";
+import { googleReady, sync } from "./google.ts";
 import { modelFromEnv } from "./llm.ts";
 import { assertDemoDatabase, resetDemo, seedDemo } from "./seed.ts";
 
@@ -16,8 +17,18 @@ if (demo && process.env.DATABASE_URL) {
 if (demo && demoUrl) await assertDemoDatabase(demoUrl);
 const db = await openDb(demo ? demoUrl : process.env.DATABASE_URL);
 if (demo) await (demoUrl ? resetDemo(db) : seedDemo(db));
-const app = await buildApp({ db, model: modelFromEnv(), demo });
+const model = modelFromEnv();
+const app = await buildApp({ db, model, demo });
 const port = Number(process.env.PORT ?? 8787);
 await app.listen({ port, host: process.env.HOST ?? "127.0.0.1" });
 console.log(`Coordinator is running on http://localhost:${port}${demo ? " (demo data, resets on restart)" : ""}`);
+
+if (!demo && googleReady(process.env)) {
+  // One check at a time, a minute apart. A problem is shown in the app and tried again on the next round.
+  const loop = async () => {
+    if ((await db.query("select 1 from google_connection").catch(() => [])).length) await sync(db, model, process.env).catch((e: Error) => console.error("Google sync:", e.message));
+    setTimeout(loop, 60_000).unref();
+  };
+  void loop();
+}
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => app.close().then(() => db.close()).then(() => process.exit(0)));

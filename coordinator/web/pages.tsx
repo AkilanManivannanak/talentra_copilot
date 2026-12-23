@@ -35,11 +35,11 @@ export function QuickForm({ label, url, build, done, children }: { label: string
 }
 
 function Interviewers() {
-  const { data, load } = useLoad<{ id: number; name: string; start_hour: number; end_hour: number; timezone: string }[]>("/api/interviewers");
+  const { data, load } = useLoad<{ id: number; name: string; start_hour: number; end_hour: number; timezone: string; calendar_note: string | null }[]>("/api/interviewers");
   return (
     <>
       <h3>Interviewers</h3>
-      <ul className="rows">{data?.map((v) => <li key={v.id}><div><strong>{v.name}</strong><span>{v.start_hour}:00 to {v.end_hour}:00, {v.timezone.replace("_", " ")}</span></div></li>)}</ul>
+      <ul className="rows">{data?.map((v) => <li key={v.id}><div><strong>{v.name}</strong><span>{v.start_hour}:00 to {v.end_hour}:00, {v.timezone.replace("_", " ")}{v.calendar_note ? `. ${v.calendar_note}` : ""}</span></div></li>)}</ul>
       <QuickForm label="Add interviewer" url="/api/interviewers" done={load} build={(f) => ({ name: f.get("name"), email: f.get("email"), timezone: ZONE })}>
         <label>Name<input name="name" required /></label>
         <label>Email<input name="email" type="email" required /></label>
