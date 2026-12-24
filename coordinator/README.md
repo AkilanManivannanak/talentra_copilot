@@ -139,6 +139,8 @@ Roles: **viewer** looks, **coordinator** handles replies, **admin** also sets th
 
 ## Putting the demo online
 
+It runs at **[talentra-copilot.onrender.com](https://talentra-copilot.onrender.com)**. The free server sleeps when idle, so the first load can take a minute. The public demo uses the rules only, with no model key, so strangers cannot spend it.
+
 It needs a host that runs Node, so Streamlit Cloud will not work. On Render's free plan, create a Web Service from this repo:
 
 | Field | Value |
