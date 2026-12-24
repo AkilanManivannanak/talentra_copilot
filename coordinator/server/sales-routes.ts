@@ -6,8 +6,9 @@ import { OAuthError, SCOPES, type Scope, agentFor, createAgent, isScope, issueTo
 import { audit } from "./audit.ts";
 import { type Db, one } from "./db.ts";
 import { Approval, type Deal, type Item, KINDS, approveFollowUp, dismissFollowUp, prepareFollowUp, writeEmail } from "./followup.ts";
-import { refreshDeal, syncDeals } from "./hubspot.ts";
+import { importNotes, refreshDeal, syncDeals } from "./hubspot.ts";
 import type { ModelConfig } from "./llm.ts";
+import { prepare } from "./prep.ts";
 import { TOOLS, buildMcp, logCall, scopeList } from "./mcp.ts";
 
 type Env = Record<string, string | undefined>;
@@ -29,6 +30,10 @@ export function dealRoutes(app: FastifyInstance, { db, model, env, now, read, wo
     const input = z.object({ callDate: z.iso.date(), notes: z.string().trim().min(10, "Add a little more about the call.").max(20_000) }).parse(request.body);
     await refreshDeal(db, env, id(request));
     return { id: await prepareFollowUp(db, model, request.user.email, { dealId: id(request), ...input }) };
+  });
+  app.post("/api/deals/:id/brief", work, async (request) => {
+    const account = await importNotes(db, env, request.user.email, id(request));
+    return { id: await prepare(db, model, env, request.user, account) };
   });
   app.get("/api/follow-ups/:id", read, async (request) => {
     const row = await one(db, `select f.*, f.call_date::text as call_date, d.name as deal, d.company, d.next_step, d.contact_name, d.contact_email, u.name as decided_by_name
@@ -59,6 +64,16 @@ export function dealRoutes(app: FastifyInstance, { db, model, env, now, read, wo
   });
   app.get("/api/sales-results", read, async () => one(db, `select count(*) filter (where status <> 'pending')::int as handled, count(*) filter (where status = 'approved')::int as approved,
     count(*) filter (where status = 'approved' and not edited)::int as unchanged, percentile_cont(0.5) within group (order by handling_seconds) filter (where status <> 'pending')::float8 as median from follow_ups`));
+  /** Who really uses this, week by week. Counts only finished work, and people, not page views. */
+  app.get("/api/usage", read, async () => db.query(`
+    select to_char(date_trunc('week', at), 'YYYY-MM-DD') as week, count(distinct person)::int as people,
+      count(*) filter (where kind = 'reply')::int as replies, count(*) filter (where kind = 'follow-up')::int as follow_ups, count(*) filter (where kind = 'brief')::int as briefs,
+      round(100.0 * count(*) filter (where same) / nullif(count(*) filter (where same is not null), 0))::int as unchanged
+    from (
+      select decided_at as at, decided_by as person, 'reply' as kind, not corrected as same from proposals where status <> 'pending' and decided_by is not null
+      union all select decided_at, decided_by, 'follow-up', case when status = 'approved' then not edited end from follow_ups where status <> 'pending'
+      union all select created_at, created_by, 'brief', null from briefs
+    ) work group by 1 order by 1 desc limit 12`));
 }
 
 /** The MCP server over HTTP. Each agent signs in as itself, sees only the tools it was given, and every call is logged. */

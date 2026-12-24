@@ -125,7 +125,7 @@ function Review({ id, canWork, close }: { id: number; canWork: boolean; close: (
   );
 }
 
-export function Deals({ canWork }: { canWork: boolean }) {
+export function Deals({ canWork, openBrief }: { canWork: boolean; openBrief: (id: number) => void }) {
   const { data, error, load } = useLoad<{ connected: boolean; deals: Deal[] }>("/api/deals");
   const [open, setOpen] = useState<number>();
   const [writing, setWriting] = useState<number>();
@@ -148,6 +148,7 @@ export function Deals({ canWork }: { canWork: boolean }) {
             <div><strong>{d.name}</strong><span>{[d.amount && `$${d.amount.toLocaleString()}`, d.next_step ? `Next: ${d.next_step}` : "No next step"].filter(Boolean).join(". ")}</span></div>
             <span className="actions">
               {d.last && !d.waiting && <button onClick={() => setOpen(d.last!)}>Last follow-up</button>}
+              {canWork && <button disabled={busy} onClick={() => void run(async () => openBrief((await api<{ id: number }>(`/api/deals/${d.id}/brief`, "POST")).id))}>Before a call</button>}
               {d.waiting ? <button className="primary" onClick={() => setOpen(d.waiting!)}>Review follow-up</button> : canWork && <button onClick={() => setWriting(writing === d.id ? undefined : d.id)}>After a call</button>}
             </span>
             {writing === d.id && (

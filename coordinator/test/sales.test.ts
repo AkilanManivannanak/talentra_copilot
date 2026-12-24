@@ -48,6 +48,10 @@ const hubspot = () => serve((path, body) => {
   if (failing >= 0) { const { status } = crm.fail.splice(failing, 1)[0]!; return status === "hang up" ? status : { status, json: {} }; }
   const deal = { id: "901", properties: { dealname: "Acme pilot", dealstage: "qualified", amount: "42000", hs_next_step: crm.nextStep, hs_is_closed: "false" } };
   if (path.includes("/deals/search")) return { json: { results: [deal, { id: "902", properties: { dealname: "Lost one", hs_is_closed: "true" } }] } };
+  if (path.includes("/deals/901?associations=notes")) return { json: { ...deal, associations: { notes: { results: [{ id: "31" }, { id: "31" }, { id: "32" }] } } } };
+  if (path.includes("/notes/batch/read")) return { json: { results: [
+    { id: "31", properties: { hs_timestamp: "2027-01-02T10:00:00Z", hs_note_body: "<p>Pilot went well &amp; they liked it.</p><p>We will send the <b>security form</b>.</p>" } },
+    { id: "32", properties: { hs_timestamp: "2027-01-03T10:00:00Z", hs_note_body: null } }] } };
   if (path.startsWith("GET") && path.includes("/deals/901")) return { json: { ...deal, associations: { contacts: { results: [{ id: "51" }] }, companies: { results: [{ id: "71" }] } } } };
   if (path.includes("/contacts/51")) return { json: { id: "51", properties: { firstname: "Lena", lastname: "Ortiz", email: "lena@acme.co" } } };
   if (path.includes("/companies/71")) return { json: { id: "71", properties: { name: "Acme" } } };
@@ -79,7 +83,7 @@ beforeEach(async () => {
   clock = NOW;
   Object.assign(crm, { nextStep: "Old step", seen: [], fail: [], made: 0 });
   db = await openDb(process.env.TEST_DATABASE_URL);
-  await db.query("truncate users, sessions, ai_calls, settings, audit, deals, follow_ups, crm_writes, agents, agent_tokens restart identity cascade");
+  await db.query("truncate users, sessions, ai_calls, settings, audit, accounts, deals, follow_ups, crm_writes, agents, agent_tokens restart identity cascade");
   for (const role of ["viewer", "coordinator", "admin"]) await db.query("insert into users (email, name, role, password_hash) values ($1,$2,$2,$3)", [`${role}@x.co`, role, hashPassword(PASSWORD)]);
   await start();
 });
@@ -119,6 +123,23 @@ describe("a call becomes a CRM update", () => {
     await call("POST", "/api/deals/sync");
     expect((await call("GET", "/api/deals", undefined, "viewer")).body.deals.map((d: any) => d.name)).toEqual(["Acme pilot"]);
     expect((await call("POST", "/api/deals/1/follow-up", { callDate: "2027-01-05", notes: NOTES }, "viewer")).status).toBe(403);
+  });
+  it("prepares the next call from the notes already in HubSpot, without copying them twice", async () => {
+    await call("POST", "/api/deals/sync");
+    const first = await call("POST", "/api/deals/1/brief");
+    await call("POST", "/api/deals/1/brief");
+    const brief = (await call("GET", `/api/briefs/${first.body.id}`)).body;
+    expect(brief.company).toBe("Acme");
+    expect(brief.lines).toContainEqual(expect.objectContaining({ section: "owed", text: "We will send the security form." }));
+    expect(await db.query("select body from account_notes")).toEqual([{ body: "Pilot went well & they liked it.\nWe will send the security form." }]);
+    expect(crm.seen.some((s) => s.path.startsWith("PATCH"))).toBe(false);
+  });
+  it("counts people and finished work each week, not page views", async () => {
+    const f = await prepare();
+    await call("GET", "/api/deals");
+    expect((await call("GET", "/api/usage")).body).toEqual([]);
+    await call("POST", "/api/follow-ups/1/approve", asApproved(f));
+    expect((await call("GET", "/api/usage", undefined, "viewer")).body).toEqual([{ week: "2027-01-04", people: 1, replies: 0, follow_ups: 1, briefs: 0, unchanged: 100 }]);
   });
   it("will not guess a missing date, approve twice, or accept items it never suggested", async () => {
     const f = await prepare("We will send pricing soon after the holiday.");

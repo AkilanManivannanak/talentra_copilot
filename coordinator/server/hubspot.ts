@@ -96,6 +96,37 @@ export async function refreshDeal(db: Db, env: Env, dealId: number): Promise<voi
   } catch (error) { readable(error); }
 }
 
+/** HubSpot stores notes as HTML. Only the words are kept. */
+export const plain = (html: string) => html.replace(/<(br|\/p|\/li|\/div)[^>]*>/gi, "\n").replace(/<[^>]*>/g, "")
+  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\n{2,}/g, "\n").trim();
+
+/** Bring a deal's latest notes into call prep, and return the company they are filed under. Read only. */
+export async function importNotes(db: Db, env: Env, actor: string, dealId: number): Promise<number> {
+  await refreshDeal(db, env, dealId);
+  const deal = await one<{ hubspot_id: string | null; name: string; company: string | null }>(db, "select hubspot_id, name, company from deals where id = $1", [dealId]);
+  if (!deal) throw new UserError("Deal not found.", 404);
+  let notes: Item[] = [];
+  if (deal.hubspot_id && env.HUBSPOT_TOKEN) try {
+    const record = await hubspot<Item>(env, "GET", `${OBJECTS}/deals/${deal.hubspot_id}?associations=notes`);
+    const ids = [...new Set((record.associations?.notes?.results ?? []).map((n) => n.id))].slice(-100);
+    if (ids.length) notes = (await hubspot<{ results: Item[] }>(env, "POST", `${OBJECTS}/notes/batch/read`, { properties: ["hs_note_body", "hs_timestamp"], inputs: ids.map((id) => ({ id })) })).results;
+  } catch (error) { readable(error); }
+  return db.tx(async (q) => {
+    const name = deal.company ?? deal.name;
+    await q.query("insert into accounts (name) values ($1) on conflict (name) do nothing", [name]);
+    const { id } = (await one<{ id: number }>(q, "select id from accounts where name = $1", [name]))!;
+    let read = 0;
+    for (const { id: noteId, properties: p } of notes) {
+      const body = plain(p.hs_note_body ?? "").slice(0, 20_000);
+      if (!body || !p.hs_timestamp) continue;
+      await q.query("insert into account_notes (account_id, happened_on, body, hubspot_id) values ($1,$2,$3,$4) on conflict (hubspot_id) do update set body = excluded.body, happened_on = excluded.happened_on", [id, new Date(p.hs_timestamp).toISOString().slice(0, 10), body, noteId]);
+      read++;
+    }
+    if (read) await audit(q, actor, "read notes", `deal:${dealId}`, { notes: read });
+    return id;
+  });
+}
+
 const html = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
 const linkTo = (deal: string, type: keyof typeof TO_DEAL) => [{ to: { id: deal }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: TO_DEAL[type] }] }];
 

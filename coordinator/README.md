@@ -65,6 +65,10 @@ Rules alone miss most of it. They are a safety net, and this needs a model to be
 
 Tested with the official MCP client. It has no browser sign-in, so apps that only support that cannot connect.
 
+## Who uses it
+
+Results shows a table by week: how many people finished work, what they finished, and how much they approved without editing. Opening a page does not count.
+
 ## Under load
 
 40 clients at once for 20 seconds on Postgres 16, against a stand-in HubSpot that is slow and refuses one write in ten. Client and server shared a 2-core machine:
@@ -81,6 +85,8 @@ Tested with the official MCP client. It has no browser sign-in, so apps that onl
 Repeat it with `LOAD_DATABASE_URL=postgres://... npm run load` on an empty database.
 
 ## Call prep
+
+**Before a call** on any deal reads its notes from HubSpot first.
 
 A line reaches the brief only if its quote is really in the source it names and every number in it is in that quote. The rest are removed, and the brief says how many. Without a model it quotes the sources directly.
 
@@ -133,7 +139,7 @@ Roles: **viewer** looks, **coordinator** handles replies, **admin** also sets th
 
 `npm run mcp` starts a local MCP server for someone who already has the database address. For other agents, use `/mcp` above.
 
-**HubSpot:** in HubSpot, open Development, Keys, Service keys and create one with read access to deals, contacts and companies, and write access to deals. Notes and tasks also need write access; HubSpot shows the exact permission if one is missing. Put it in `HUBSPOT_TOKEN`. Try it on a test account first.
+**HubSpot:** in HubSpot, open Development, Keys, Service keys and create one with read access to deals, contacts and companies, and write access to deals. Notes and tasks also need read and write access; HubSpot shows the exact permission if one is missing. Put it in `HUBSPOT_TOKEN`. Try it on a test account first.
 
 **Hosting it:** [`DEPLOY.md`](DEPLOY.md) has the steps for Google Cloud Run.
 
@@ -159,11 +165,11 @@ The demo is shared and has open sign-in. It holds invented people only, and refr
 
 - HubSpot, Google, Airtable and the SEC are tested against stand-in servers, not live accounts. Talentra was tested live.
 - Approved interviews are not written to Google Calendar. Download the calendar file instead.
-- Meeting notes are typed, pasted or sent by another agent. Call prep does not read notes from HubSpot yet.
+- Meeting notes are typed, pasted or sent by another agent.
 - The Cloud Run steps have not been run end to end.
 - The background check runs inside the app, so run one copy of it.
 - No team has used this for real work yet.
 
 ## Tests
 
-`npm test` runs 81 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.
+`npm test` runs 83 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.

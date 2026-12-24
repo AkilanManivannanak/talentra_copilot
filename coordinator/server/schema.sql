@@ -172,6 +172,9 @@ create table if not exists briefs (
   useful boolean
 );
 
+-- Notes read from HubSpot. The id stops the same note being added twice.
+alter table account_notes add column if not exists hubspot_id text unique;
+
 -- Sales: deals come from HubSpot, follow-ups are proposals, and crm_writes is the queue of approved work.
 create table if not exists deals (
   id integer generated always as identity primary key,

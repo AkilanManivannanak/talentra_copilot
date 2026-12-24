@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, "feat/**"]
   pull_request:
     branches: [main]
 
@@ -100,7 +100,13 @@ jobs:
       # Thresholds are deliberately loose: this catches order-of-magnitude regressions
       # (a cache removed, an accidental O(n^2), a model loaded per request), not laptop-
       # specific numbers. Cold and warm are measured separately.
-      - run: python scripts/benchmark.py --assert --iterations 100
+      # Shared runners stall now and then. A real slowdown fails all three tries, a stall does not.
+      - run: |
+          for try in 1 2 3; do
+            python scripts/benchmark.py --assert --iterations 100 && exit 0
+            echo "Try $try was over the limit"
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-results

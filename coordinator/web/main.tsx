@@ -47,6 +47,7 @@ function SignIn() {
 
 function App() {
   const [user, setUser] = useState<User>();
+  const [brief, setBrief] = useState<number>();
   const [tab, setTab] = useState<Tab>(new URLSearchParams(location.search).has("google") ? "Results" : "Replies");
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [selected, setSelected] = useState<number>();
@@ -65,7 +66,7 @@ function App() {
         <strong>Coordinator</strong>
         <nav aria-label="Sections">
           {TABS.map((t) => (
-            <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)}>
+            <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => { setBrief(undefined); setTab(t); }}>
               {t}{t === "Replies" && queue.length > 0 && <b>{queue.length}</b>}
             </button>
           ))}
@@ -75,8 +76,8 @@ function App() {
       {tab === "Replies" && <Desk queue={queue} refresh={refresh} canWork={canWork} selected={selected} select={setSelected} />}
       {tab === "Interviews" && <Calendar isAdmin={user.role === "admin"} />}
       {tab === "Candidates" && <People canWork={canWork} opened={(id) => { setSelected(id); void refresh(); setTab("Replies"); }} />}
-      {tab === "Deals" && <Deals canWork={canWork} />}
-      {tab === "Call prep" && <CallPrep canWork={canWork} />}
+      {tab === "Deals" && <Deals canWork={canWork} openBrief={(id) => { setBrief(id); setTab("Call prep"); }} />}
+      {tab === "Call prep" && <CallPrep canWork={canWork} open={brief} />}
       {tab === "Results" && <Results isAdmin={user.role === "admin"} canWork={canWork} />}
       {tab === "History" && <Activity canWork={canWork} />}
     </>

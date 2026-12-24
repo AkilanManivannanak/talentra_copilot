@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "./api.ts";
 import { Page, QuickForm, useLoad } from "./pages.tsx";
 
@@ -20,7 +20,7 @@ function Proof({ source, quote }: { source: Source; quote: string }) {
   );
 }
 
-export function CallPrep({ canWork }: { canWork: boolean }) {
+export function CallPrep({ canWork, open }: { canWork: boolean; open?: number }) {
   const { data, error, load } = useLoad<Company[]>("/api/accounts");
   const [brief, setBrief] = useState<Brief>();
   const [picked, setPicked] = useState(0);
@@ -30,6 +30,7 @@ export function CallPrep({ canWork }: { canWork: boolean }) {
     setBrief(await api<Brief>(`/api/briefs/${id}`));
     setPicked(0);
   };
+  useEffect(() => { if (open) void run(0, () => show(open)); }, [open]);
   const run = async (company: number, work: () => Promise<void>) => {
     setBusy(company);
     setProblem("");
