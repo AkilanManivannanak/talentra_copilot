@@ -47,15 +47,17 @@ Measured on 50 replies written after the rules were frozen, and scored once:
 | Reader | Read correctly | Harmful suggestions | Misses handed to a person |
 |---|---|---|---|
 | Rules only | 48% | 2 of 50 | 23 of 26 |
-| Model with the same checks | not measured yet | | |
+| **Claude Haiku 5.5 with the same checks** | **94%** | **0 of 50** | **3 of 3** |
 
 "Harmful" means suggesting a booking or closing an application when the person did not say that. Nothing happens without approval, but these are the errors that matter.
 
-**The first version of this test said 100%, and that was wrong.** The test replies had been written alongside the rules, and their wording had leaked in. A fresh set scored 42.5% with 5 harmful suggestions. The rules were then changed to suggest a booking only on a clear yes, and scored again on the new set above. Rules are the safety net here; the model is meant to do the reading.
+The model run cost $0.0055 for all 50 replies, about $0.11 per 1,000. All three misses were questions or requests for another time that it read as something else, and none led to a booking. This is one run on a small set, so treat 94% as an estimate. Full output: [`eval/results.model.json`](eval/results.model.json).
+
+**The first version of this test said 100%, and that was wrong.** The test replies had been written alongside the rules, and their wording had leaked in. A fresh set scored 42.5% with 5 harmful suggestions. The rules were then changed to suggest a booking only on a clear yes, and scored again on the new set above. Rules are the safety net here; the model does the reading.
 
 **Before a team relies on it,** they can paste replies they already handled into Results and see what it would have done. Nothing is stored.
 
-To measure a model: set `ANTHROPIC_API_KEY`, `AI_PRICE_IN` and `AI_PRICE_OUT`, then `npm run eval -- --model --write`.
+To repeat the model run: set `ANTHROPIC_API_KEY`, `AI_PRICE_IN` and `AI_PRICE_OUT`, then `npm run eval -- --model --write`.
 
 The replies are invented, by one author. Real ones will differ.
 

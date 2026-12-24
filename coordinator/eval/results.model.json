@@ -1,0 +1,16 @@
+{
+  "model": "claude-haiku-5-5",
+  "set": "heldout",
+  "emails": 50,
+  "accuracy": 0.94,
+  "harmful": 0,
+  "misses_left_to_a_person": 3,
+  "misses": [
+    "t17 want reschedule/null got question/null: Is there anything on the weekend?",
+    "t23 want reschedule/null got question/null: Do you have availability before the 12th?",
+    "t40 want question/null got unclear/null: I'd like to know more about the team before I pick a time."
+  ],
+  "rejected": 0,
+  "why_rejected": [],
+  "cost_usd": 0.0055
+}
