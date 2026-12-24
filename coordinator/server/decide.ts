@@ -3,6 +3,7 @@ import { audit } from "./audit.ts";
 import type { User } from "./auth.ts";
 import { type Db, type Queryable, one } from "./db.ts";
 import type { Intent } from "./interpret.ts";
+import { eventId } from "./connectors.ts";
 import { type Slot, label } from "./scheduling.ts";
 
 async function lock(q: Queryable, id: number, version: number): Promise<Proposal> {
@@ -16,7 +17,7 @@ async function lock(q: Queryable, id: number, version: number): Promise<Proposal
 const isOverlap = (error: unknown) => (error as { code?: string }).code === "23P01";
 
 /** Approve: the only place in the codebase where a booking, stage change or outgoing draft is created. */
-export async function approve(db: Db, user: User, id: number, input: { version: number; draft: string; seconds: number }, now = new Date()): Promise<void> {
+export async function approve(db: Db, user: User, id: number, input: { version: number; draft: string; seconds: number }, now = new Date(), env: Record<string, string | undefined> = process.env): Promise<void> {
   try {
     await db.tx(async (q) => {
       const proposal = await lock(q, id, input.version);
@@ -36,12 +37,16 @@ export async function approve(db: Db, user: User, id: number, input: { version: 
         // The calendar may have changed since this time was offered.
         const clash = await one(q, "select 1 from busy where interviewer_id = $1 and tstzrange(starts_at, ends_at) && tstzrange($2, $3)", [action.interviewerId, action.slot.start, action.slot.end]);
         if (clash) throw new UserError("The interviewer is no longer free at that time. Change the reading to offer new times.", 409);
-        await q.query("update interviews set status = 'cancelled' where candidate_id = $1 and status = 'booked'", [candidate.id]);
-        await q.query("insert into interviews (candidate_id, interviewer_id, starts_at, ends_at) values ($1,$2,$3,$4)", [candidate.id, action.interviewerId, action.slot.start, action.slot.end]);
+        await cancelInterview(q, id, candidate.id);
+        const made = await one<{ id: number }>(q, "insert into interviews (candidate_id, interviewer_id, starts_at, ends_at) values ($1,$2,$3,$4) returning id", [candidate.id, action.interviewerId, action.slot.start, action.slot.end]);
+        const event = eventId(env, made!.id, action.slot.start);
+        await q.query("update interviews set calendar_event = $2 where id = $1", [made!.id, event]);
+        const host = await one<{ email: string }>(q, "select email from interviewers where id = $1", [action.interviewerId]);
+        await queue(q, id, "calendar_event", { event, summary: `${candidate.role_title} interview: ${candidate.name}`, start: action.slot.start, end: action.slot.end, interviewer: host!.email, candidate: candidate.email });
         stage = "Interview";
       }
       if (action.type === "offer" || action.type === "withdraw") {
-        await q.query("update interviews set status = 'cancelled' where candidate_id = $1 and status = 'booked'", [candidate.id]);
+        await cancelInterview(q, id, candidate.id);
         if (candidate.stage === "Interview") stage = "Screening";
       }
       if (action.type === "withdraw") stage = "Rejected";
@@ -64,6 +69,12 @@ export async function approve(db: Db, user: User, id: number, input: { version: 
     if (isOverlap(error)) throw new UserError("That time was just taken by another candidate. Change the reading to offer new times.", 409);
     throw error;
   }
+}
+
+/** Take a booked interview off our own list and off Google Calendar. */
+async function cancelInterview(q: Queryable, proposal: number, candidate: number): Promise<void> {
+  const old = await q.query<{ calendar_event: string | null }>("update interviews set status = 'cancelled' where candidate_id = $1 and status = 'booked' returning calendar_event", [candidate]);
+  for (const { calendar_event } of old) if (calendar_event) await queue(q, proposal, "calendar_cancel", { event: calendar_event });
 }
 
 const queue = (q: Queryable, proposal: number, channel: string, payload: object) =>

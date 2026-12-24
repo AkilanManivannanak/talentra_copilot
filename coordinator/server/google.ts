@@ -6,11 +6,12 @@ import type { ModelConfig } from "./llm.ts";
 
 export type Env = Record<string, string | undefined>;
 
-/** Read mail, write drafts, and see when people are busy. It cannot see what a calendar event is about. */
+/** Read mail, write drafts, see when people are busy, and manage events on the mailbox's own calendar. */
 const SCOPES = [
   "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/gmail.compose",
   "https://www.googleapis.com/auth/calendar.freebusy",
+  "https://www.googleapis.com/auth/calendar.events.owned",
 ];
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
 const host = (env: Env, real: string) => env.GOOGLE_TEST_URL ?? real;
@@ -62,7 +63,7 @@ export async function finishConnect(db: Db, env: Env, input: { code: string; sta
   if (!row) throw new UserError("This sign-in expired. Please try again.", 400);
   const tokens = await tokenCall(env, { grant_type: "authorization_code", code: input.code, redirect_uri: redirectUri(env) });
   const granted = (tokens.scope ?? "").split(" ");
-  if (!tokens.refresh_token || !SCOPES.every((s) => granted.includes(s))) throw new UserError("Please tick every box on Google's page, so the app can read replies, write drafts and check calendars.", 400);
+  if (!tokens.refresh_token || !SCOPES.every((s) => granted.includes(s))) throw new UserError("Please tick every box on Google's page, so the app can read replies, write drafts, check calendars and add interviews.", 400);
   const profile = await get<{ emailAddress: string }>(env, tokens.access_token, "https://gmail.googleapis.com", "/gmail/v1/users/me/profile");
   await db.tx(async (q) => {
     await q.query(

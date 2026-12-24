@@ -5,8 +5,9 @@ import type { User } from "./auth.ts";
 import { type Db, one } from "./db.ts";
 import { approve } from "./decide.ts";
 import { prepareFollowUp } from "./followup.ts";
+import { checkAlert, checkInvoice, checkTicket, openReview } from "./reviews.ts";
 
-const TABLES = ["users", "sessions", "candidates", "interviewers", "busy", "interviews", "offers", "messages", "proposals", "corrections", "learned_phrases", "outbox", "ai_calls", "settings", "audit", "google_connection", "oauth_states", "accounts", "account_notes", "briefs", "deals", "follow_ups", "crm_writes", "agents", "agent_tokens"];
+const TABLES = ["users", "sessions", "candidates", "interviewers", "busy", "interviews", "offers", "messages", "proposals", "corrections", "learned_phrases", "outbox", "ai_calls", "settings", "audit", "google_connection", "oauth_states", "accounts", "account_notes", "briefs", "deals", "follow_ups", "crm_writes", "agents", "agent_tokens", "vendors", "purchase_orders", "help_articles", "watchlist", "reviews", "payables"];
 
 const PEOPLE = [
   ["Maya Okafor", "maya@example.com", "America/New_York", "Data Engineer"],
@@ -74,6 +75,31 @@ export async function seedDemo(db: Db): Promise<void> {
   ];
   for (const d of deals) await db.query("insert into deals (name, company, stage, amount, next_step, contact_name, contact_email) values ($1,$2,$3,$4,$5,$6,$7)", d);
   await prepareFollowUp(db, null, "agent:Notetaker", { dealId: 1, callDate: ago(1)!, notes: "Good call with Lena, the pilot scope is settled. We will send the revised security answers by Friday. Lena agreed to share 20 closed cases with names removed. Let's meet again in 7 days to go through the results. Her compliance lead is worried about how long records are kept. They have a budget of $42,000 for this year." });
+  await seedReviews(db);
+}
+
+async function seedReviews(db: Db): Promise<void> {
+  for (const v of [["Larkspur Office Supply", "4471"], ["Quill and Pine Studio", "9023"], ["Meridian Courier", "1186"]]) await db.query("insert into vendors (name, bank_last4) values ($1,$2)", v);
+  for (const p of [["PO-1042", 1, 184000, true], ["PO-1057", 2, 620000, true], ["PO-1063", 3, 95000, false]]) await db.query("insert into purchase_orders (number, vendor_id, cents, received) values ($1,$2,$3,$4)", p);
+  for (const a of [
+    ["Track your order", "Your tracking link is in the shipping email. Tracking starts to update within 24 hours of shipping. Standard delivery takes 3 to 5 business days."],
+    ["Change your delivery address", "You can change the delivery address until the order ships. Open Orders, choose the order and select Edit address. After it ships, the courier has to make the change."],
+    ["Reset your password", "Choose Forgot password on the sign-in page. We send a link that works for 30 minutes. Check your spam folder if it does not arrive."],
+    ["Download an invoice", "Open Billing and choose Invoices. Each invoice can be saved as a PDF. Only account owners can see billing."],
+  ]) await db.query("insert into help_articles (title, body) values ($1,$2)", a);
+  // Invented people on an invented list. Nobody here is real.
+  for (const w of [["Viktor Anselm Dragunov", '["Victor Dragunoff"]', "1968-03-14", "Karvenia"], ["Samir Haddouch", "[]", "1979", "Tesmoria"], ["Elena Voskaris", '["Helena Voscaris"]', null, "Karvenia"]]) await db.query("insert into watchlist (name, aliases, born, country, source) values ($1,$2,$3,$4,'Demo sanctions list')", w);
+
+  const invoices = [
+    "Larkspur Office Supply\nInvoice number: LOS-2291\nPO-1042\n40 desk lamps at $46.00\nSubtotal $1,840.00\nTotal due: $1,840.00\nPay to account ending 4471",
+    "Quill and Pine Studio\nInvoice no. QP-778\nPurchase order: PO-1057\nBrand refresh, final stage\nTotal: $6,200.00\nOur bank details have changed. New account ending 5550",
+  ];
+  for (const text of invoices) await openReview(db, "invoice", text, await checkInvoice(db, text), "agent:rules");
+  const tickets = ["Hi, my order shipped yesterday but the tracking link shows nothing. When will tracking update?", "I was charged twice for the same order and I want a refund today."];
+  for (const text of tickets) await openReview(db, "ticket", text, await checkTicket(db, null, text), "agent:rules");
+  for (const p of [{ name: "Victor Dragunov", born: "1968-03-14", country: "Portugal" }, { name: "Samira Haddouche", born: "1994-08-02", country: "France" }])
+    await openReview(db, "alert", `Name: ${p.name}\nBorn: ${p.born}\nCountry: ${p.country}`, await checkAlert(db, p), "agent:rules");
+  await db.query("delete from audit where entity like 'review:%'");
 }
 
 /** Demo mode wipes its database, so it only accepts one that is empty or already holds this demo and nothing else. */

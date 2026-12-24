@@ -4,6 +4,7 @@ Agents that take routine work off a team, with a person making every decision:
 
 - **Recruiting coordination:** reads a candidate's reply, prepares the booking or answer, and waits for approval.
 - **After a sales call:** turns rough notes into a HubSpot update (note, tasks, next step) and a follow-up email.
+- **Reviews:** checks invoices, answers support questions from help articles, and compares screening alerts, always showing the evidence.
 - **Call prep:** turns past meeting notes and SEC filings into a one-page brief. Click any line to see the words it came from.
 
 ![A reply on the left with the deciding words marked, the prepared booking on the right](../docs/media/coordinator.png)
@@ -24,7 +25,7 @@ TypeScript, React, Node (Fastify) and Postgres. The demo runs on PGlite, which i
 | Rules read it too. If the two disagree, the reply is marked for a closer look | `server/agent.ts` |
 | One next step is prepared: book, offer new times, close, or answer | `server/agent.ts` |
 | **A person approves, edits, corrects or dismisses it** | `server/decide.ts` |
-| A Gmail draft is created, and the stage is updated in Talentra and Airtable | `server/connectors.ts` |
+| A Gmail draft and a Google Calendar event are created, and the stage is updated in Talentra and Airtable | `server/connectors.ts` |
 
 ## After a sales call
 
@@ -53,6 +54,33 @@ TypeScript, React, Node (Fastify) and Postgres. The demo runs on PGlite, which i
 | Model with the same checks | not measured yet | | |
 
 Rules alone miss most of it. They are a safety net, and this needs a model to be useful. To measure one, set the same keys as below and run `npm run eval:calls -- --model --write`.
+
+## Reviews
+
+![A screening alert: what was compared, what matched, and a decision that needs a reason](../docs/media/reviews.png)
+
+| Kind | What it checks | What a person decides |
+|---|---|---|
+| **Invoice** (finance) | Known vendor, paid before, purchase order, money left on it, goods received, bank account on file | Approve for payment or hold. No money moves |
+| **Support question** | Finds the help article that fits and answers in its exact sentences. Money back, legal, security, safety and upset messages always go to a person | Approve the reply or hand over |
+| **Screening alert** (compliance) | Name, other names, date of birth and country against a sanctions list | Escalate, or close as a different person |
+
+**Why it can be trusted:**
+
+- Each check shows what was found next to the record it was compared with.
+- Going against a warning needs a written reason, which is kept.
+- Postgres refuses to approve the same invoice twice. An order's money cannot be used twice, even by two people at the same moment.
+- Screening uses no model, so an examiner can repeat it and get the same answer. It never clears anyone by itself, and a missing birth date means "not enough to decide".
+
+**How well does it work?** Invented cases, written after the rules were frozen and scored once (`eval/reviews.ts`):
+
+| | Result | What matters most |
+|---|---|---|
+| 30 support messages, rules only | 77% handled correctly | 0 wrong answers. All 7 misses went to a person |
+| 24 name pairs | 0 of 12 real matches missed | 2 of 12 different people sent to a person anyway |
+| 10 invoices, 40 fields | 88% read correctly | 1 wrong value: a bank account read as the total, which the amount check stops |
+
+One author wrote both the rules and the cases, so real ones will be harder. To score a model on the support messages: `npm run eval:reviews -- --model --write`.
 
 ## Other agents, over MCP
 
@@ -94,7 +122,7 @@ SEC data comes from the SEC's public APIs. It stays off until you set `SEC_USER_
 
 ## Where people stay in control
 
-- `approve()` and `approveFollowUp()` are the only code that books, changes a record or creates a message. The MCP server has no approve tool.
+- `approve()`, `approveFollowUp()` and `decide()` are the only code that books, changes a record, creates a message or settles a review. The MCP server has no approve tool.
 - The agent never makes up an answer. It leaves a gap, and a reply with a gap cannot be approved.
 - If someone edits the reply so it no longer mentions the time being booked, approval is refused.
 - Postgres itself refuses a double booking, even when two people approve at the same moment.
@@ -117,6 +145,8 @@ The model run cost $0.0055 for all 50 replies, about $0.11 per 1,000. All three 
 **The first version of this test said 100%, and that was wrong.** The test replies had been written alongside the rules, and their wording had leaked in. A fresh set scored 42.5% with 5 harmful suggestions. The rules were then changed to suggest a booking only on a clear yes, and scored again on the new set above. Rules are the safety net here; the model does the reading.
 
 **Before a team relies on it,** they can paste replies they already handled into Results and see what it would have done. Nothing is stored.
+
+To compare models on the same emails, with prices per million tokens from the provider's page: `npm run eval -- --compare claude-haiku-5-5:0.10:0.50,claude-sonnet-5-6:2:10 --write`. It shows accuracy, harmful suggestions, cost per 1,000 replies and typical time.
 
 To repeat the model run: set `ANTHROPIC_API_KEY`, `AI_PRICE_IN` and `AI_PRICE_OUT`, then `npm run eval -- --model --write`.
 
@@ -164,7 +194,9 @@ The demo is shared and has open sign-in. It holds invented people only, and refr
 ## Not done yet
 
 - HubSpot, Google, Airtable and the SEC are tested against stand-in servers, not live accounts. Talentra was tested live.
-- Approved interviews are not written to Google Calendar. Download the calendar file instead.
+- The screening list is typed in. Importing an official list, such as OFAC's, is not built, so this is not a compliance product.
+- Approved support replies are copied by hand. No help desk is connected.
+- Invoices are pasted as text. PDFs and scans are not read.
 - Meeting notes are typed, pasted or sent by another agent.
 - The Cloud Run steps have not been run end to end.
 - The background check runs inside the app, so run one copy of it.
@@ -172,4 +204,4 @@ The demo is shared and has open sign-in. It holds invented people only, and refr
 
 ## Tests
 
-`npm test` runs 83 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.
+`npm test` runs 99 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.

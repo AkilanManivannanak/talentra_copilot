@@ -61,7 +61,7 @@ afterEach(async () => {
 });
 
 describe("Google", () => {
-  const SCOPE = "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/calendar.freebusy";
+  const SCOPE = "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.events.owned";
   const b64 = (s: string) => Buffer.from(s).toString("base64url");
   const google = { busy: [] as { start: string; end: string }[], calendarHidden: false, revoked: false, scope: SCOPE, mail: {} as Record<string, object> };
   const connectTo = async () => {
@@ -102,6 +102,25 @@ describe("Google", () => {
     expect(mime).toContain("In-Reply-To: <abc@mail>");
     expect(mime).toContain("Subject: Re: Your Data Engineer interview");
     expect(service.seen.some((s) => /messages\/send|drafts\/send/.test(s.path))).toBe(false);
+  });
+  it("puts an approved interview on the calendar once, emails nobody by default, and takes it off when plans change", async () => {
+    const { service } = await connectTo();
+    await signIn();
+    await approveNext((await call("POST", "/api/candidates/1/offer")).body.proposalId);
+    const booked = (await call("POST", "/api/inbox", { from: "maya@x.co", body: "The second option works for me." })).body.proposalId;
+    await approveNext(booked);
+    const events = () => service.seen.filter((s) => s.path.startsWith("POST /calendar/v3/calendars/primary/events"));
+    expect(events()).toHaveLength(1);
+    expect(events()[0]!.path).toContain("sendUpdates=none");
+    const event = JSON.parse(events()[0]!.body);
+    expect(event).toMatchObject({ summary: "Data Engineer interview: Maya Okafor", attendees: [{ email: "dana@x.co" }, { email: "maya@x.co" }] });
+    expect(event.id).toMatch(/^[a-v0-9]{5,}$/);
+    // A second try sends the same id, which Google refuses to add twice.
+    await db.query("update outbox set status = 'failed' where channel = 'calendar_event'");
+    await call("POST", `/api/proposals/${booked}/retry`);
+    expect(JSON.parse(events()[1]!.body).id).toBe(event.id);
+    await approveNext((await call("POST", "/api/inbox", { from: "maya@x.co", body: "Thank you, but I've accepted another offer and would like to withdraw." })).body.proposalId);
+    expect(service.seen.some((s) => s.path.startsWith(`DELETE /calendar/v3/calendars/primary/events/${event.id}`))).toBe(true);
   });
   it("keeps the Google key encrypted and forgets it on disconnect", async () => {
     const { env, service } = await connectTo();

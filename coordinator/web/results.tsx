@@ -12,7 +12,7 @@ export function Results({ isAdmin, canWork }: { isAdmin: boolean; canWork: boole
   const numbers = useLoad<Numbers>("/api/results");
   const ai = useLoad<Ai>("/api/ai");
   const [error, setError] = useState("");
-  const usage = useLoad<{ week: string; people: number; replies: number; follow_ups: number; briefs: number; unchanged: number | null }[]>("/api/usage").data;
+  const usage = useLoad<{ week: string; people: number; replies: number; follow_ups: number; briefs: number; reviews: number; unchanged: number | null }[]>("/api/usage").data;
   const sales = useLoad<{ handled: number; approved: number; unchanged: number; median: number | null }>("/api/sales-results").data;
   const save = async (change: object) => {
     try {
@@ -59,8 +59,8 @@ export function Results({ isAdmin, canWork }: { isAdmin: boolean; canWork: boole
         <>
           <h3>Used each week</h3>
           <div className="scroll"><table>
-            <thead><tr><th>Week of</th><th>People</th><th>Replies</th><th>Follow-ups</th><th>Briefs</th><th>Not edited</th></tr></thead>
-            <tbody>{usage.map((w) => <tr key={w.week}><td>{w.week}</td><td>{w.people}</td><td>{w.replies}</td><td>{w.follow_ups}</td><td>{w.briefs}</td><td>{w.unchanged === null ? "n/a" : `${w.unchanged}%`}</td></tr>)}</tbody>
+            <thead><tr><th>Week of</th><th>People</th><th>Replies</th><th>Follow-ups</th><th>Briefs</th><th>Reviews</th><th>Not edited</th></tr></thead>
+            <tbody>{usage.map((w) => <tr key={w.week}><td>{w.week}</td><td>{w.people}</td><td>{w.replies}</td><td>{w.follow_ups}</td><td>{w.briefs}</td><td>{w.reviews}</td><td>{w.unchanged === null ? "n/a" : `${w.unchanged}%`}</td></tr>)}</tbody>
           </table></div>
         </>
       )}

@@ -15,7 +15,7 @@ make benchmark      # cold and warm latency, reported separately
 ```
 
 **New: [Coordinator](coordinator/)**, a TypeScript, React and Postgres app whose agents read candidate
-replies, prepare sales calls, and turn call notes into HubSpot updates. Other AI agents can use it over MCP with their own identity and permissions. People approve everything. It read 94% of 50 held-out replies correctly with no harmful suggestions, against 48% for rules alone. **[Open the live demo](https://talentra-copilot.onrender.com)** (invented data, rules-only reader, can take a minute to wake up), or run it with `cd coordinator && npm ci && npm run demo`.
+replies, prepare sales calls, turn call notes into HubSpot updates, and check invoices, support questions and screening alerts. Other AI agents can use it over MCP with their own identity and permissions. People approve everything. It read 94% of 50 held-out replies correctly with no harmful suggestions, against 48% for rules alone. **[Open the live demo](https://talentra-copilot.onrender.com)** (invented data, rules-only reader, can take a minute to wake up), or run it with `cd coordinator && npm ci && npm run demo`.
 
 ![Coordinator: a reply with the deciding words marked, and the prepared booking](docs/media/coordinator.png)
 

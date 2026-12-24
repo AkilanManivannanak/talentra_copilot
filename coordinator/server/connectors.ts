@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Db } from "./db.ts";
 import { accessToken, googleReady } from "./google.ts";
 
@@ -10,14 +11,20 @@ const need = (value: string | null | undefined, what: string): string => {
   return value;
 };
 
-async function send(url: string, method: string, body: object, token?: string) {
+/** The event id is worked out from the booking, so a retry can never add the same interview twice. */
+export const eventId = (env: Env, interview: number, start: string) => createHash("sha256").update(`${env.APP_URL ?? ""}|${interview}|${start}`).digest("hex").slice(0, 40);
+const calendarUrl = (env: Env) => `${env.GOOGLE_TEST_URL ?? "https://www.googleapis.com"}/calendar/v3/calendars/primary/events`;
+/** Google emails the guests only when the team has asked for that. */
+const notify = (env: Env) => `sendUpdates=${env.CALENDAR_INVITES === "send" ? "all" : "none"}`;
+
+async function send(url: string, method: string, body: object | undefined, token?: string, fine: number[] = []) {
   const response = await fetch(url, {
     method,
-    headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body),
+    headers: { ...(body ? { "content-type": "application/json" } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok && !fine.includes(response.status)) throw new Error(`HTTP ${response.status}`);
 }
 
 const encodeHeader = (value: string) => {
@@ -31,6 +38,13 @@ export const CHANNELS: Record<string, (p: Item["payload"], env: Env) => Promise<
     const token = need(env.GMAIL_ACCESS_TOKEN, "Google");
     const mime = [`To: ${encodeHeader(p.to!)}`, `Subject: ${encodeHeader(p.subject!)}`, ...(p.replyTo ? [`In-Reply-To: ${encodeHeader(p.replyTo)}`, `References: ${encodeHeader(p.replyTo)}`] : []), "MIME-Version: 1.0", 'Content-Type: text/plain; charset="UTF-8"', "Content-Transfer-Encoding: base64", "", Buffer.from(p.body!).toString("base64")].join("\r\n");
     await send(`${env.GMAIL_URL ?? env.GOOGLE_TEST_URL ?? "https://gmail.googleapis.com"}/gmail/v1/users/me/drafts`, "POST", { message: { raw: Buffer.from(mime).toString("base64url"), ...(p.thread ? { threadId: p.thread } : {}) } }, token);
+  },
+  async calendar_event(p, env) {
+    const token = need(env.GOOGLE_CALENDAR_TOKEN, "Google");
+    await send(`${calendarUrl(env)}?${notify(env)}`, "POST", { id: p.event, summary: p.summary, start: { dateTime: p.start }, end: { dateTime: p.end }, attendees: [{ email: p.interviewer }, { email: p.candidate }] }, token, [409]); // 409: an earlier try already added it
+  },
+  async calendar_cancel(p, env) {
+    await send(`${calendarUrl(env)}/${p.event}?${notify(env)}`, "DELETE", undefined, need(env.GOOGLE_CALENDAR_TOKEN, "Google"), [404, 410]); // already gone
   },
   /** Moves the candidate in Talentra's own pipeline. */
   async talentra_stage(p, env) {
@@ -51,7 +65,10 @@ export async function deliver(db: Db, proposalId: number, env: Env = process.env
     let status = "done";
     let error: string | null = null;
     try {
-      if (item.channel === "gmail_draft" && googleReady(env)) env = { ...env, GMAIL_ACCESS_TOKEN: (await accessToken(db, env)) ?? env.GMAIL_ACCESS_TOKEN };
+      if (/^(gmail|calendar)_/.test(item.channel) && !env.GOOGLE_CALENDAR_TOKEN && googleReady(env)) {
+        const token = await accessToken(db, env);
+        if (token) env = { ...env, GMAIL_ACCESS_TOKEN: token, GOOGLE_CALENDAR_TOKEN: token };
+      }
       await CHANNELS[item.channel]!(item.payload, env);
     } catch (caught) {
       status = caught instanceof NotConnected ? "not_connected" : "failed";

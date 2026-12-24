@@ -246,3 +246,62 @@ create table if not exists agent_tokens (
   scopes jsonb not null,
   expires_at timestamptz not null
 );
+
+alter table interviews add column if not exists calendar_event text;
+
+-- Reviews: invoices, support tickets and screening alerts. Each is checked against records, then a person decides.
+create table if not exists vendors (
+  id integer generated always as identity primary key,
+  name text not null unique,
+  bank_last4 text not null check (bank_last4 ~ '^[0-9]{4}$')
+);
+create table if not exists purchase_orders (
+  number text primary key,
+  vendor_id integer not null references vendors(id),
+  cents bigint not null check (cents > 0),
+  received boolean not null default false
+);
+create table if not exists help_articles (
+  id integer generated always as identity primary key,
+  title text not null unique,
+  body text not null
+);
+create table if not exists watchlist (
+  id integer generated always as identity primary key,
+  name text not null,
+  aliases jsonb not null default '[]',
+  born text, -- YYYY or YYYY-MM-DD, as the list gives it
+  country text,
+  source text not null
+);
+create table if not exists reviews (
+  id integer generated always as identity primary key,
+  kind text not null check (kind in ('invoice', 'ticket', 'alert')),
+  title text not null,
+  input text not null,
+  facts jsonb not null,
+  checks jsonb not null,
+  advice text not null,
+  why text not null,
+  draft text not null default '',
+  source text not null,
+  status text not null default 'pending' check (status in ('pending', 'decided')),
+  decision text,
+  note text not null default '',
+  created_by text not null,
+  created_at timestamptz not null default now(),
+  decided_by integer references users(id),
+  decided_at timestamptz,
+  handling_seconds integer
+);
+create index if not exists open_reviews on reviews (created_at) where status = 'pending';
+create table if not exists payables (
+  review_id integer primary key references reviews(id),
+  vendor_id integer not null references vendors(id),
+  number text not null,
+  po text references purchase_orders(number),
+  cents bigint not null,
+  approved_at timestamptz not null,
+  -- The database refuses to approve the same invoice twice, even if two people press approve together.
+  unique (vendor_id, number)
+);

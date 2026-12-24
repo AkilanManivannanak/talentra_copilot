@@ -17,6 +17,7 @@ import { backtest } from "./backtest.ts";
 import { accessToken, beginConnect, disconnect, finishConnect, googleReady, pullBusy, sync } from "./google.ts";
 import { prepare } from "./prep.ts";
 import { agentRoutes, dealRoutes } from "./sales-routes.ts";
+import { reviewRoutes } from "./review-routes.ts";
 import { ics, label } from "./scheduling.ts";
 import { resetDemo } from "./seed.ts";
 import { openSpan } from "./trace.ts";
@@ -142,7 +143,7 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
       const token = await accessToken(db, env).catch(() => null);
       if (token) await pullBusy(db, env, token, now()).catch(() => {});
     }
-    await approve(db, request.user, id, body, now());
+    await approve(db, request.user, id, body, now(), env);
     await deliver(db, id, env);
     return { outbox: await db.query("select channel, status, error from outbox where proposal_id = $1 order by id", [id]) };
   });
@@ -287,6 +288,7 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
   const shared = { db, model, env, now, read, work, admin };
   dealRoutes(app, shared);
   agentRoutes(app, shared);
+  reviewRoutes(app, shared);
 
   // --- try it on old replies first ---
   app.post("/api/backtest", work, async (request) => {

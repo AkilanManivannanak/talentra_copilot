@@ -67,12 +67,13 @@ export function dealRoutes(app: FastifyInstance, { db, model, env, now, read, wo
   /** Who really uses this, week by week. Counts only finished work, and people, not page views. */
   app.get("/api/usage", read, async () => db.query(`
     select to_char(date_trunc('week', at), 'YYYY-MM-DD') as week, count(distinct person)::int as people,
-      count(*) filter (where kind = 'reply')::int as replies, count(*) filter (where kind = 'follow-up')::int as follow_ups, count(*) filter (where kind = 'brief')::int as briefs,
+      count(*) filter (where kind = 'reply')::int as replies, count(*) filter (where kind = 'follow-up')::int as follow_ups, count(*) filter (where kind = 'brief')::int as briefs, count(*) filter (where kind = 'review')::int as reviews,
       round(100.0 * count(*) filter (where same) / nullif(count(*) filter (where same is not null), 0))::int as unchanged
     from (
       select decided_at as at, decided_by as person, 'reply' as kind, not corrected as same from proposals where status <> 'pending' and decided_by is not null
       union all select decided_at, decided_by, 'follow-up', case when status = 'approved' then not edited end from follow_ups where status <> 'pending'
       union all select created_at, created_by, 'brief', null from briefs
+      union all select decided_at, decided_by, 'review', null from reviews where status = 'decided'
     ) work group by 1 order by 1 desc limit 12`));
 }
 

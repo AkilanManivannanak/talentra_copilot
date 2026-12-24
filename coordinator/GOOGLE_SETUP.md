@@ -19,7 +19,10 @@ connection after 7 days, so someone reconnects weekly. That is fine for a two-we
 | It can | It cannot |
 |---|---|
 | Read mail from candidates you have written to through the app, sent after you wrote | Open other mail. Google's permission is wider than this; the limit is in `server/google.ts` |
-| Save drafts in the right thread | Send. There is no send call in the code |
+| Save drafts in the right thread | Send email. There is no send call in the code |
 | See when interviewers are busy | See what their events are |
+| Add approved interviews to this mailbox's own calendar, and remove them if plans change | Change calendars this mailbox does not own |
+
+**Calendar invites:** by default the event is added and Google emails nobody. Set `CALENDAR_INVITES=send` to have Google email the candidate and interviewer after a person approves.
 
 The Google key is encrypted in the database. **Disconnect** deletes it and tells Google to cancel it.

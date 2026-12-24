@@ -1,0 +1,40 @@
+{
+  "tickets": {
+    "messages": 30,
+    "right": 0.767,
+    "wrong_answers": 0,
+    "misses": [
+      "want 2 got person: I bought a jacket two weeks ago and never wore it. Can I return it?",
+      "want 3 got person: I'd like to move up to the bigger tier, does it start right away?",
+      "want 4 got person: How do I invite a colleague?",
+      "want 5 got person: I need last year's numbers in a spreadsheet for my accountant.",
+      "want 6 got person: Can I force everyone on my team to use 2FA?",
+      "want 7 got person: Does it work on Safari?",
+      "want 8 got person: I'm at university, is there a cheaper price for me?"
+    ]
+  },
+  "alerts": {
+    "pairs": 24,
+    "same_person": 12,
+    "missed": 0,
+    "different_people": 12,
+    "sent_to_a_person_anyway": 2,
+    "misses": [
+      "flagged James Carter / Jamal Cartier (0.89)",
+      "flagged Sergio Rossi / Sergei Rusov (0.85)"
+    ]
+  },
+  "invoices": {
+    "invoices": 10,
+    "fields": 40,
+    "right": 0.875,
+    "wrong_values": 1,
+    "misses": [
+      "Cobalt IT Services Ltd bank: want 6819 got null",
+      "Fern Hollow Landscaping cents: want 43000 got null",
+      "Pike Street Catering po: want PO-6004 got null",
+      "Pike Street Catering cents: want 104000 got null",
+      "Marlow Freight cents: want 531025 got 9912004500"
+    ]
+  }
+}

@@ -35,7 +35,25 @@ const FLOOR = { accuracy: 0.48, harmful: 2 };
 
 if (process.argv[1]?.endsWith("run.ts")) {
   const flag = (f: string) => process.argv.includes(f);
-  if (flag("--model")) {
+  const compared = process.argv[process.argv.indexOf("--compare") + 1];
+  if (flag("--compare")) {
+    // The same emails, checks and prompt for every model. Prices come from the provider's page: name:in:out, per million tokens.
+    const base = modelFromEnv();
+    const wanted = (compared ?? "").split(",").map((m) => m.split(":"));
+    if (!base || wanted.some(([name, input, output]) => !name || !(Number(input) > 0) || !(Number(output) > 0))) throw new Error("Set ANTHROPIC_API_KEY, then use: --compare model:price_in:price_out,model:price_in:price_out");
+    const rows = [];
+    for (const [name, input, output] of wanted) {
+      const calls: CallLog[] = [];
+      const model = { ...base, model: name!, priceIn: Number(input), priceOut: Number(output) };
+      const r = await score("heldout", async (text) => (await readWithModel(model, text, SLOTS, ZONE, [], [], async (c) => void calls.push(c))).reading ?? interpret(text, SLOTS, ZONE));
+      const lost = calls.filter((c) => /^(http_|unreachable)/.test(c.outcome));
+      if (lost.length) { console.error(`${name}: ${lost.length} calls got no answer (${lost[0]!.outcome}), so nothing was saved.`); process.exit(1); }
+      const times = calls.map((c) => c.ms).sort((a, b) => a - b);
+      rows.push({ model: name, right: r.accuracy, harmful: r.harmful, answers_refused_by_checks: calls.filter((c) => c.outcome !== "ok").length, usd_per_1000: +((calls.reduce((t, c) => t + c.cost, 0) / calls.length) * 1000).toFixed(3), typical_ms: times[Math.floor(times.length / 2)], misses: r.misses });
+    }
+    console.table(rows.map(({ misses, ...row }) => row));
+    if (flag("--write")) writeFileSync(new URL("./results.compare.json", import.meta.url), JSON.stringify(rows, null, 2) + "\n");
+  } else if (flag("--model")) {
     const model = modelFromEnv();
     if (!model) throw new Error("Set ANTHROPIC_API_KEY, AI_PRICE_IN and AI_PRICE_OUT first.");
     const calls: CallLog[] = [];

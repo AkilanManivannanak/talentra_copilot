@@ -113,7 +113,7 @@ describe("a call becomes a CRM update", () => {
     expect((await call("POST", "/api/follow-ups/1/approve", asApproved(f))).status).toBe(200);
     expect(await work(db, env, () => clock)).toBe(4);
     expect(created("notes")[0]!.body.associations).toEqual([{ to: { id: "901" }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 214 }] }]);
-    expect(created("tasks").map((t) => [t.body.properties.hs_timestamp, t.body.associations[0].types[0].associationTypeId])).toEqual([["2027-01-08T14:00:00Z", 216], ["2027-01-14T14:00:00Z", 216]]);
+    expect(created("tasks").map((t) => [t.body.properties.hs_timestamp, t.body.associations[0].types[0].associationTypeId]).sort()).toEqual([["2027-01-08T14:00:00Z", 216], ["2027-01-14T14:00:00Z", 216]]);
     expect(crm.nextStep).toBe("We will send the security form by Friday. (2027-01-08)");
     expect((await writes()).every((w) => w.status === "done")).toBe(true);
     expect((await call("GET", "/api/sales-results")).body).toMatchObject({ handled: 1, approved: 1, unchanged: 1 });
@@ -139,7 +139,7 @@ describe("a call becomes a CRM update", () => {
     await call("GET", "/api/deals");
     expect((await call("GET", "/api/usage")).body).toEqual([]);
     await call("POST", "/api/follow-ups/1/approve", asApproved(f));
-    expect((await call("GET", "/api/usage", undefined, "viewer")).body).toEqual([{ week: "2027-01-04", people: 1, replies: 0, follow_ups: 1, briefs: 0, unchanged: 100 }]);
+    expect((await call("GET", "/api/usage", undefined, "viewer")).body).toEqual([{ week: "2027-01-04", people: 1, replies: 0, follow_ups: 1, briefs: 0, reviews: 0, unchanged: 100 }]);
   });
   it("will not guess a missing date, approve twice, or accept items it never suggested", async () => {
     const f = await prepare("We will send pricing soon after the holiday.");
