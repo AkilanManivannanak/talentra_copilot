@@ -150,4 +150,11 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
       - name: Reading quality must not drop
-        run: npm run eval -- --assert
+        run: npm run eval -- --assert && npm run eval:calls -- --assert
+      - name: Under load, nothing is written twice
+        run: psql "$ADMIN_URL" -c "create database load" && npm run load
+        env:
+          ADMIN_URL: postgres://postgres:ci@localhost:5432/postgres
+          LOAD_DATABASE_URL: postgres://postgres:ci@localhost:5432/load
+          LOAD_SECONDS: 10
+          LOAD_CLIENTS: 20

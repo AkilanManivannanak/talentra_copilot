@@ -1,0 +1,460 @@
+[
+ {
+  "id": "c01",
+  "callDate": "2027-01-05",
+  "notes": "Spoke w/ Dana (VP Ops). Pilot looks good to her. Action for me: get her the pricing sheet by Thursday. She's looping in finance.",
+  "items": [
+   {
+    "kind": "we_owe",
+    "has": "pricing sheet",
+    "due": "2027-01-07"
+   },
+   {
+    "kind": "they_owe",
+    "has": "looping in finance",
+    "due": null
+   }
+  ]
+ },
+ {
+  "id": "c02",
+  "callDate": "2027-01-05",
+  "notes": "Quick one. Marcus wants the SOC 2 report before anything else. Told him he'd have it tomorrow. Next sync is Jan 12 at 2.",
+  "items": [
+   {
+    "kind": "we_owe",
+    "has": "have it tomorrow",
+    "due": "2027-01-06"
+   },
+   {
+    "kind": "meeting",
+    "has": "Jan 12",
+    "due": "2027-01-12"
+   }
+  ]
+ },
+ {
+  "id": "c03",
+  "callDate": "2027-01-05",
+  "notes": "- 45 min with Priya and their CTO\n- integration with their warehouse is the sticking point\n- I owe them a sample schema, EOW\n- CTO to send API docs on Monday",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "sticking point",
+    "due": null
+   },
+   {
+    "kind": "we_owe",
+    "has": "sample schema",
+    "due": "2027-01-08"
+   },
+   {
+    "kind": "they_owe",
+    "has": "API docs",
+    "due": "2027-01-11"
+   }
+  ]
+ },
+ {
+  "id": "c04",
+  "callDate": "2027-01-05",
+  "notes": "They liked the demo. No next step agreed, Tom said he would think about it.",
+  "items": []
+ },
+ {
+  "id": "c05",
+  "callDate": "2027-01-05",
+  "notes": "Budget is locked at $60k until July. Anything above that needs the CFO. Send a two-page summary for the CFO by the 15th of January.",
+  "items": [
+   {
+    "kind": "budget",
+    "has": "$60k",
+    "due": null
+   },
+   {
+    "kind": "blocker",
+    "has": "needs the CFO",
+    "due": null
+   },
+   {
+    "kind": "we_owe",
+    "has": "two-page summary",
+    "due": "2027-01-15"
+   }
+  ]
+ },
+ {
+  "id": "c06",
+  "callDate": "2027-01-05",
+  "notes": "Renewal call with Bluefin. Happy overall. They asked if we could do a discount for 3 years, I said I'd check with my manager and come back by Friday.",
+  "items": [
+   {
+    "kind": "we_owe",
+    "has": "check with my manager",
+    "due": "2027-01-08"
+   }
+  ]
+ },
+ {
+  "id": "c07",
+  "callDate": "2027-01-05",
+  "notes": "Had a great chat with Wes. We already sent the contract last week, he's got it. His lawyer is going through it and will return comments within 10 days.",
+  "items": [
+   {
+    "kind": "they_owe",
+    "has": "return comments",
+    "due": "2027-01-15"
+   }
+  ]
+ },
+ {
+  "id": "c08",
+  "callDate": "2027-01-05",
+  "notes": "Discovery call, Northwind. 12 reps, all in spreadsheets. Pain is forecasting. Agreed to reconvene next Wednesday with the RevOps lead.",
+  "items": [
+   {
+    "kind": "meeting",
+    "has": "reconvene",
+    "due": "2027-01-13"
+   }
+  ]
+ },
+ {
+  "id": "c09",
+  "callDate": "2027-01-05",
+  "notes": "Sara is comparing us with two other vendors and will decide by end of month. We promised references from a similar company, no date set.",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "two other vendors",
+    "due": null
+   },
+   {
+    "kind": "they_owe",
+    "has": "decide by",
+    "due": "2027-01-31"
+   },
+   {
+    "kind": "we_owe",
+    "has": "references",
+    "due": null
+   }
+  ]
+ },
+ {
+  "id": "c10",
+  "callDate": "2027-01-05",
+  "notes": "Call got cut short. Rescheduled for tomorrow 9am.",
+  "items": [
+   {
+    "kind": "meeting",
+    "has": "tomorrow 9am",
+    "due": "2027-01-06"
+   }
+  ]
+ },
+ {
+  "id": "c11",
+  "callDate": "2027-01-05",
+  "notes": "Lots of questions on data residency. Everything has to stay in the EU or it's a no. Our side: confirm EU hosting options. Their side: Jonas shares the security questionnaire on Thursday.",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "stay in the EU",
+    "due": null
+   },
+   {
+    "kind": "we_owe",
+    "has": "EU hosting",
+    "due": null
+   },
+   {
+    "kind": "they_owe",
+    "has": "security questionnaire",
+    "due": "2027-01-07"
+   }
+  ]
+ },
+ {
+  "id": "c12",
+  "callDate": "2027-01-05",
+  "notes": "Procurement takes 6 weeks at this company. Kim offered to start the vendor form today so we don't lose time.",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "6 weeks",
+    "due": null
+   },
+   {
+    "kind": "they_owe",
+    "has": "vendor form",
+    "due": "2027-01-05"
+   }
+  ]
+ },
+ {
+  "id": "c13",
+  "callDate": "2027-01-05",
+  "notes": "I was going to build them a custom report but they don't need it anymore. Only open thing: invoice question, billing will email Ade by Friday.",
+  "items": [
+   {
+    "kind": "we_owe",
+    "has": "email Ade",
+    "due": "2027-01-08"
+   }
+  ]
+ },
+ {
+  "id": "c14",
+  "callDate": "2027-01-05",
+  "notes": "Met the new head of sales, Ruth. She's skeptical of AI tools after a bad rollout last year. Suggested maybe a workshop at some point.",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "skeptical",
+    "due": null
+   }
+  ]
+ },
+ {
+  "id": "c15",
+  "callDate": "2027-01-05",
+  "notes": "Great energy. Verbal yes on 25 seats at $40 per seat. Paperwork from us on Monday, signature from them by January 20.",
+  "items": [
+   {
+    "kind": "budget",
+    "has": "$40 per seat",
+    "due": null
+   },
+   {
+    "kind": "we_owe",
+    "has": "Paperwork from us",
+    "due": "2027-01-11"
+   },
+   {
+    "kind": "they_owe",
+    "has": "signature from them",
+    "due": "2027-01-20"
+   }
+  ]
+ },
+ {
+  "id": "c16",
+  "callDate": "2027-01-05",
+  "notes": "Omar can't share usage numbers, legal won't let him. We'll work with estimates instead. I'll put together a rough ROI model in two weeks.",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "legal won't",
+    "due": null
+   },
+   {
+    "kind": "we_owe",
+    "has": "ROI model",
+    "due": "2027-01-19"
+   }
+  ]
+ },
+ {
+  "id": "c17",
+  "callDate": "2027-01-05",
+  "notes": "They ran the numbers and the project got pushed to Q3. Asked us to ping them in 5 months.",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "pushed to Q3",
+    "due": null
+   },
+   {
+    "kind": "we_owe",
+    "has": "ping them",
+    "due": null
+   }
+  ]
+ },
+ {
+  "id": "c18",
+  "callDate": "2027-01-05",
+  "notes": "Notes: champion = Elena, econ buyer = Victor (not on call). Elena books Victor for Jan 19. Deck for Victor needs to be in her inbox the day before.",
+  "items": [
+   {
+    "kind": "meeting",
+    "has": "Jan 19",
+    "due": "2027-01-19"
+   },
+   {
+    "kind": "we_owe",
+    "has": "Deck for Victor",
+    "due": null
+   }
+  ]
+ },
+ {
+  "id": "c19",
+  "callDate": "2027-01-05",
+  "notes": "30 minutes on pricing. Too expensive compared to what they pay now, which is $900 a month. I left it with them.",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "Too expensive",
+    "due": null
+   },
+   {
+    "kind": "budget",
+    "has": "$900 a month",
+    "due": null
+   }
+  ]
+ },
+ {
+  "id": "c20",
+  "callDate": "2027-01-05",
+  "notes": "Onboarding check. Two users still can't log in. Support to fix it today. Otherwise all good, talk again on 2/2.",
+  "items": [
+   {
+    "kind": "we_owe",
+    "has": "fix it today",
+    "due": "2027-01-05"
+   },
+   {
+    "kind": "meeting",
+    "has": "2/2",
+    "due": "2027-02-02"
+   }
+  ]
+ },
+ {
+  "id": "c21",
+  "callDate": "2027-01-05",
+  "notes": "Hassan loved the call summary feature. Asked for nothing. Will introduce me to his counterpart in Toronto next Tuesday.",
+  "items": [
+   {
+    "kind": "they_owe",
+    "has": "counterpart in Toronto",
+    "due": "2027-01-12"
+   }
+  ]
+ },
+ {
+  "id": "c22",
+  "callDate": "2027-01-05",
+  "notes": "Internal politics: IT wants to build it themselves. Ji-woo is on our side and will push back on that at their planning meeting on Friday.",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "build it themselves",
+    "due": null
+   },
+   {
+    "kind": "they_owe",
+    "has": "push back",
+    "due": "2027-01-08"
+   }
+  ]
+ },
+ {
+  "id": "c23",
+  "callDate": "2027-01-05",
+  "notes": "Trial ends in 10 days. We need 3 success metrics written down, Carla drafts them and I review. She's sending the draft Wednesday.",
+  "items": [
+   {
+    "kind": "they_owe",
+    "has": "sending the draft",
+    "due": "2027-01-06"
+   }
+  ]
+ },
+ {
+  "id": "c24",
+  "callDate": "2027-01-05",
+  "notes": "Not a fit right now, they have 4 people. Closed politely. No follow up needed.",
+  "items": []
+ },
+ {
+  "id": "c25",
+  "callDate": "2027-01-05",
+  "notes": "Second call with Okonkwo Labs. Will send over the DPA by eod. They countersign and get it back to us by Friday.",
+  "items": [
+   {
+    "kind": "we_owe",
+    "has": "DPA",
+    "due": "2027-01-05"
+   },
+   {
+    "kind": "they_owe",
+    "has": "countersign",
+    "due": "2027-01-08"
+   }
+  ]
+ },
+ {
+  "id": "c26",
+  "callDate": "2027-01-05",
+  "notes": "Everyone agreed the pilot worked. Rollout plan is on me, due January 22. Budget holder signs off on anything under $30,000 herself.",
+  "items": [
+   {
+    "kind": "we_owe",
+    "has": "Rollout plan",
+    "due": "2027-01-22"
+   },
+   {
+    "kind": "budget",
+    "has": "$30,000",
+    "due": null
+   }
+  ]
+ },
+ {
+  "id": "c27",
+  "callDate": "2027-01-05",
+  "notes": "Phone tag, finally reached Nils. He had already watched the recording. Wants to see it with real data, so we set up a session for Thursday at 11.",
+  "items": [
+   {
+    "kind": "meeting",
+    "has": "Thursday at 11",
+    "due": "2027-01-07"
+   }
+  ]
+ },
+ {
+  "id": "c28",
+  "callDate": "2027-01-05",
+  "notes": "Their current contract with a competitor runs until March 31. No penalty for running both. Gave them a quote for $18,500 on the call.",
+  "items": [
+   {
+    "kind": "blocker",
+    "has": "until March 31",
+    "due": null
+   },
+   {
+    "kind": "budget",
+    "has": "$18,500",
+    "due": null
+   }
+  ]
+ },
+ {
+  "id": "c29",
+  "callDate": "2027-01-05",
+  "notes": "Beth: 'if you get me a one pager by Monday I can take it to the board on the 14th of January.' Said yes.",
+  "items": [
+   {
+    "kind": "we_owe",
+    "has": "one pager",
+    "due": "2027-01-11"
+   }
+  ]
+ },
+ {
+  "id": "c30",
+  "callDate": "2027-01-05",
+  "notes": "Support escalation, not sales. Export was failing, engineering shipped a fix this morning. I told them we would credit January. Need to actually do that by 1/29.",
+  "items": [
+   {
+    "kind": "we_owe",
+    "has": "credit January",
+    "due": "2027-01-29"
+   }
+  ]
+ }
+]

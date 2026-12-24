@@ -1,0 +1,59 @@
+{
+  "clients": 40,
+  "seconds": 20,
+  "requests": 7015,
+  "per_second": 348,
+  "errors": 0,
+  "rate_limited": 0,
+  "speed_ms": {
+    "list deals": {
+      "requests": 3216,
+      "p50": 63,
+      "p95": 91,
+      "p99": 115
+    },
+    "agent tool call": {
+      "requests": 1348,
+      "p50": 155,
+      "p95": 207,
+      "p99": 246
+    },
+    "prepare follow-up": {
+      "requests": 817,
+      "p50": 266,
+      "p95": 329,
+      "p99": 379
+    },
+    "open follow-up": {
+      "requests": 817,
+      "p50": 88,
+      "p95": 119,
+      "p99": 144
+    },
+    "approve": {
+      "requests": 817,
+      "p50": 102,
+      "p95": 142,
+      "p99": 165
+    }
+  },
+  "hubspot": {
+    "approved": 817,
+    "notes_written": 817,
+    "written_twice": 0,
+    "tasks_written": 1634,
+    "refused_then_retried": 300,
+    "backlog_at_end": 2391,
+    "seconds_to_clear": 23.4,
+    "statuses": [
+      {
+        "status": "done",
+        "n": 3268
+      }
+    ]
+  },
+  "log": {
+    "entries": 6290,
+    "brokenAt": null
+  }
+}
