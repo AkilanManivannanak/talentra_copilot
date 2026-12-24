@@ -118,7 +118,7 @@ export async function prepare(db: Db, model: ModelConfig | null, env: Env, user:
   else {
     const safe = sources.map((s) => ({ ...s, text: redact(s.text) }));
     const user_ = `Company: ${account.name}\n\n${safe.map((s) => `<source id="${s.id}" date="${s.date}" title="${s.title}">\n${s.text.replace(/<\/?source[^>]*>/gi, "")}\n</source>`).join("\n\n")}`;
-    const { value, outcome } = await ask<Line[]>(usable.model, { system: SYSTEM, user: user_, maxTokens: 1800 }, (json) => {
+    const { value, outcome } = await ask<Line[]>(usable.model, { system: SYSTEM, user: user_, maxTokens: 8000 }, (json) => {
       const parsed = Answer.safeParse(json);
       return parsed.success && parsed.data.lines.length ? { ok: parsed.data.lines } : { reject: "rejected_format" };
     }, logCall(db));

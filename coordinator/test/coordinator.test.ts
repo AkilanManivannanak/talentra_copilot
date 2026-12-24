@@ -229,6 +229,17 @@ describe("model use", () => {
     await start({ model: service.config });
     expect(await say("maya@x.co", "hello there")).toMatchObject({ intent: "unclear", source: `rules (${outcome})`, needs_care: true });
   });
+  it("ignores thinking blocks, and never uses an answer that was cut short", async () => {
+    let stop = "end_turn";
+    const answer = JSON.stringify({ intent: "decline", slot: null, quote: "all the best", reason: "", asks: false });
+    const service = await fake(() => ({ json: { stop_reason: stop, content: [{ type: "thinking", thinking: "", text: "{" }, { type: "text", text: answer }], usage: { input_tokens: 1, output_tokens: 1 } } }));
+    await app.close();
+    await start({ model: { apiKey: "k", model: "test-model", baseUrl: service.url, priceIn: 1, priceOut: 5 } });
+    expect((await say("maya@x.co", "all the best")).source).toBe("test-model");
+    stop = "max_tokens";
+    expect((await say("maya@x.co", "all the best")).source).toBe("rules (cut_short)");
+    expect(service.seen[0]!.body.max_tokens).toBeGreaterThanOrEqual(4000);
+  });
   it("stops calling the model when the budget is spent or AI is switched off", async () => {
     const service = await modelSaying({ intent: "unclear", slot: null, quote: "hello", reason: "", asks: false });
     await app.close();

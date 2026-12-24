@@ -42,8 +42,13 @@ if (process.argv[1]?.endsWith("run.ts")) {
     // Same path as production: a rejected answer falls back to the rules.
     const result = await score("heldout", async (text) =>
       (await readWithModel(model, text, SLOTS, ZONE, [], [], async (c) => void calls.push(c))).reading ?? interpret(text, SLOTS, ZONE));
-    const report = { model: model.model, ...result, rejected: calls.filter((c) => c.outcome !== "ok").length, cost_usd: +calls.reduce((t, c) => t + c.cost, 0).toFixed(4) };
+    const report = { model: model.model, ...result, rejected: calls.filter((c) => c.outcome !== "ok").length, why_rejected: [...new Set(calls.filter((c) => c.outcome !== "ok").map((c) => c.outcome))], cost_usd: +calls.reduce((t, c) => t + c.cost, 0).toFixed(4) };
     console.log(JSON.stringify(report, null, 2));
+    const broken = calls.filter((c) => /^(http_|unreachable)/.test(c.outcome)).length;
+    if (broken > 0) {
+      console.error(`${broken} of ${calls.length} calls never got an answer, so this is not a fair score and was not saved. http_401 means the key is wrong; http_400 or http_403 can mean no credit.`);
+      process.exit(1);
+    }
     if (flag("--write")) writeFileSync(new URL("./results.model.json", import.meta.url), JSON.stringify(report, null, 2));
   } else {
     const results = [await score("dev"), ...(flag("--dev") ? [] : [await score("heldout")])];

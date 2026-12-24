@@ -72,20 +72,22 @@ export async function ask<T>(
     const response = await fetch(`${config.baseUrl}/v1/messages`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": config.apiKey, "anthropic-version": "2023-06-01" },
-      signal: AbortSignal.timeout(prompt.maxTokens > 1000 ? 60_000 : 20_000),
+      signal: AbortSignal.timeout(60_000),
+      // Current models think before they answer, and thinking counts toward this limit. It is a ceiling, not a cost.
       body: JSON.stringify({ model: config.model, max_tokens: prompt.maxTokens, system: prompt.system, messages: [{ role: "user", content: prompt.user }] }),
     });
     if (!response.ok) throw new Error(`http_${response.status}`);
-    const data = (await response.json()) as { content: { type: string; text?: string }[]; usage: { input_tokens: number; output_tokens: number } };
+    const data = (await response.json()) as { stop_reason?: string; content: { type: string; text?: string }[]; usage: { input_tokens: number; output_tokens: number } };
     call.input = data.usage.input_tokens;
     call.output = data.usage.output_tokens;
     call.cost = (call.input * config.priceIn + call.output * config.priceOut) / 1_000_000;
-    const raw = data.content.map((c) => c.text ?? "").join("");
+    if (data.stop_reason === "max_tokens") throw new Error("cut_short");
+    const raw = data.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
     const result = check(JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)));
     if ("ok" in result) value = result.ok;
     else call.outcome = result.reject;
   } catch (error) {
-    call.outcome = error instanceof SyntaxError ? "rejected_format" : error instanceof Error && /^http_\d+$/.test(error.message) ? error.message : "unreachable";
+    call.outcome = error instanceof SyntaxError ? "rejected_format" : error instanceof Error && /^(http_\d+|cut_short)$/.test(error.message) ? error.message : "unreachable";
   }
   call.ms = Date.now() - started;
   await log(call);
@@ -103,7 +105,7 @@ export async function readWithModel(
     examples.length ? `Phrases the team has explained before:\n${examples.slice(0, 20).map((e) => `- "${redact(e.phrase)}" means ${e.intent}`).join("\n")}` : "",
     `<reply>\n${text.replace(/<\/?reply>/gi, "")}\n</reply>`,
   ].filter(Boolean).join("\n\n");
-  const { value, outcome } = await ask<Reading>(config, { system: SYSTEM, user, maxTokens: 400 }, (json) => {
+  const { value, outcome } = await ask<Reading>(config, { system: SYSTEM, user, maxTokens: 4000 }, (json) => {
     const parsed = Answer.safeParse(json);
     if (!parsed.success) return { reject: "rejected_format" };
     const { data } = parsed;
