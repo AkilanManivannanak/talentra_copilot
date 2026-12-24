@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api.ts";
+import { Stamp } from "./objects.tsx";
 import { Page, useLoad } from "./pages.tsx";
 
 interface Deal { id: number; name: string; company: string | null; stage: string; amount: number | null; next_step: string; waiting: number | null; last: number | null }
@@ -32,6 +33,7 @@ function Review({ id, canWork, close }: { id: number; canWork: boolean; close: (
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const opened = useRef(Date.now());
+  const spot = useRef<HTMLDivElement>(null);
   const key = f ? `${f.id}/${f.version}/${f.status}` : "";
   useEffect(() => {
     if (!f) return;
@@ -58,7 +60,7 @@ function Review({ id, canWork, close }: { id: number; canWork: boolean; close: (
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
     setProblem("");
-    try { await work(); await load(); } catch (e) { setProblem((e as Error).message); } finally { setBusy(false); }
+    try { await work(); await load(); return true; } catch (e) { setProblem((e as Error).message); return false; } finally { setBusy(false); }
   };
   const seconds = () => (Date.now() - opened.current) / 1000;
   const kept = items.map((i, index) => ({ ...i, index })).filter((i) => i.keep);
@@ -71,7 +73,7 @@ function Review({ id, canWork, close }: { id: number; canWork: boolean; close: (
       {f.needs_care && pending && <p className="notice bad">Read this one closely. {f.source.startsWith("rules") ? "Simple rules read it, not the model." : ""}</p>}
       {problem && <p className="notice bad" role="alert">{problem}</p>}
       <div className="brief">
-        <div className="stack">
+        <div className="stack paper">
           {items.length === 0 && <p className="hint">Nothing was promised or decided in these notes.</p>}
           <ul className="found">
             {items.map((i, n) => (
@@ -87,6 +89,7 @@ function Review({ id, canWork, close }: { id: number; canWork: boolean; close: (
           </ul>
           {pending ? (
             <div className="next">
+              <div className="spot" ref={spot} />
               <label>Email to {f.contact_name ?? "the customer"}<input value={mail.subject} disabled={!editable || !to.gmail} onChange={(e) => { setTyped(true); setMail({ ...mail, subject: e.target.value }); }} /></label>
               <textarea rows={11} aria-label="Email" value={mail.email} disabled={!editable || !to.gmail} onChange={(e) => { setTyped(true); setMail({ ...mail, email: e.target.value }); }} />
               {editable && (
@@ -96,9 +99,8 @@ function Review({ id, canWork, close }: { id: number; canWork: boolean; close: (
                     <label><input type="checkbox" checked={to.gmail} disabled={!f.contact_email} onChange={(e) => setTo({ ...to, gmail: e.target.checked })} />Create email draft</label>
                   </div>
                   <div className="actions">
-                    <button className="primary" disabled={busy || undated || (!to.hubspot && !to.gmail)} onClick={() => void run(() => api(`/api/follow-ups/${id}/approve`, "POST", { version: f.version, seconds: seconds(), items: kept.map(({ index, text, due }) => ({ index, text, due })), ...mail, sendTo: to }))}>Approve</button>
+                    <Stamp label="Approve follow-up" word="Approved" ink="green" busy={busy} target={spot} locked={undated ? "Pick the missing day first" : !to.hubspot && !to.gmail ? "Pick where it goes" : undefined} onStamp={() => run(() => api(`/api/follow-ups/${id}/approve`, "POST", { version: f.version, seconds: seconds(), items: kept.map(({ index, text, due }) => ({ index, text, due })), ...mail, sendTo: to }).then(() => new Promise((r) => setTimeout(r, 700))))} />
                     <button disabled={busy} onClick={() => void run(() => api(`/api/follow-ups/${id}/dismiss`, "POST", { version: f.version, seconds: seconds() }).then(close))}>Dismiss</button>
-                    {undated && <span className="hint">Pick the missing day first.</span>}
                   </div>
                 </>
               )}

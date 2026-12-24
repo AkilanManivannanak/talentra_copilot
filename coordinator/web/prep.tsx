@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api.ts";
+import { Marked, Thread } from "./objects.tsx";
 import { Page, QuickForm, useLoad } from "./pages.tsx";
 
 interface Source { id: string; title: string; date: string; text: string; url?: string }
@@ -9,12 +10,11 @@ const TITLES: Record<string, string> = { who: "Who they are", last: "Last time",
 
 /** One source with the quoted words marked, so any line can be checked in a glance. */
 function Proof({ source, quote }: { source: Source; quote: string }) {
-  const at = source.text.toLowerCase().indexOf(quote.toLowerCase());
   return (
     <aside className="proof" aria-live="polite">
       <h3>{source.title}</h3>
       <p className="hint">{source.date}</p>
-      <blockquote>{at < 0 ? source.text : <>{source.text.slice(0, at)}<mark>{source.text.slice(at, at + quote.length)}</mark>{source.text.slice(at + quote.length)}</>}</blockquote>
+      <blockquote><Marked text={source.text} part={quote} /></blockquote>
       {source.url && <a href={source.url} target="_blank" rel="noreferrer">Open at the SEC</a>}
     </aside>
   );
@@ -23,6 +23,7 @@ function Proof({ source, quote }: { source: Source; quote: string }) {
 export function CallPrep({ canWork, open }: { canWork: boolean; open?: number }) {
   const { data, error, load } = useLoad<Company[]>("/api/accounts");
   const [brief, setBrief] = useState<Brief>();
+  const root = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState(0);
   const [busy, setBusy] = useState(0);
   const [problem, setProblem] = useState("");
@@ -49,19 +50,19 @@ export function CallPrep({ canWork, open }: { canWork: boolean; open?: number })
     const line = brief.lines[picked];
     const source = line && brief.sources.find((s) => s.id === line.source);
     return (
-      <main className="page wide">
+      <main className="page wide" ref={root}>
         <button className="link" onClick={() => setBrief(undefined)}>All companies</button>
         <h2>{brief.company}</h2>
         {problem && <p className="notice bad" role="alert">{problem}</p>}
         {brief.gaps.map((g) => <p key={g} className="hint">{g}</p>)}
         <div className="brief">
-          <div>
+          <div className="paper">
             {Object.entries(TITLES).map(([key, title]) => {
               const own = brief.lines.map((l, i) => ({ ...l, i })).filter((l) => l.section === key);
               return own.length === 0 ? null : (
                 <section key={key}>
                   <h3>{title}</h3>
-                  {own.map((l) => <button key={l.i} className="fact" aria-pressed={l.i === picked} onClick={() => setPicked(l.i)}>{l.text}</button>)}
+                  {own.map((l) => <button key={l.i} className="fact" aria-pressed={l.i === picked} onClick={() => setPicked(l.i)}><span>{l.text}</span></button>)}
                 </section>
               );
             })}
@@ -70,6 +71,7 @@ export function CallPrep({ canWork, open }: { canWork: boolean; open?: number })
           </div>
           {source && <Proof source={source} quote={line.quote} />}
         </div>
+        {source && <Thread root={root} from='.fact[aria-pressed="true"] span' to=".proof mark" watch={picked} />}
       </main>
     );
   }

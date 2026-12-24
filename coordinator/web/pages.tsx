@@ -53,22 +53,57 @@ function Interviewers() {
   );
 }
 
+interface Booking { id: number; name: string; role_title: string; interviewer: string; label: string; starts_at: string; ends_at: string }
+const DAY = 86_400_000;
+const monday = (d: Date) => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; };
+const [OPENS, CLOSES] = [8, 19];
+
+/** A paper week planner. Booked interviews sit at their real time, one colour per interviewer. */
 export function Calendar({ isAdmin }: { isAdmin: boolean }) {
-  const { data, error } = useLoad<{ id: number; name: string; role_title: string; interviewer: string; label: string }[]>("/api/interviews");
+  const { data, error } = useLoad<Booking[]>("/api/interviews");
+  const [week, setWeek] = useState<Date>();
+  const [open, setOpen] = useState<number>();
   const download = async (id: number, name: string) => {
     const url = URL.createObjectURL(new Blob([await api<string>(`/api/interviews/${id}/invite`)], { type: "text/calendar" }));
     Object.assign(document.createElement("a"), { href: url, download: `${name}.ics` }).click();
     URL.revokeObjectURL(url);
   };
+  const start = week ?? monday(data?.length ? new Date(data[0]!.starts_at) : new Date());
+  const turn = (by: number) => { const d = new Date(start); d.setDate(d.getDate() + by * 7); setWeek(d); };
+  const people = [...new Set(data?.map((i) => i.interviewer) ?? [])].sort();
+  const days = Array.from({ length: 5 }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+  const hours = (d: Date) => d.getHours() + d.getMinutes() / 60;
   return (
-    <Page title="Interviews">
-      {error && <p className="notice bad">{error}</p>}
-      {data?.length === 0 && <p className="hint">Nothing booked yet. Approve a reply that accepts a time and it lands here.</p>}
-      <ul className="rows">
-        {data?.map((i) => <li key={i.id}><div><strong>{i.label}</strong><span>{i.name} with {i.interviewer}, {i.role_title}</span></div><button onClick={() => void download(i.id, i.name)}>Calendar file</button></li>)}
-      </ul>
-      {isAdmin && <Interviewers />}
-    </Page>
+    <main className="page wide">
+      <div className="turn"><h2>{start.toLocaleDateString([], { month: "long", year: "numeric" })}</h2><button onClick={() => turn(-1)}>Earlier</button><button onClick={() => turn(1)}>Later</button></div>
+      {error && <p className="slip bad">{error}</p>}
+      {data?.length === 0 && <p className="slip">Nothing booked yet. Approve a reply that accepts a time and it lands here.</p>}
+      <div className="planner" key={start.getTime()}>
+        <ol className="hours" aria-hidden="true">{Array.from({ length: CLOSES - OPENS }, (_, i) => <li key={i}>{((OPENS + i + 11) % 12) + 1}{OPENS + i < 12 ? " am" : " pm"}</li>)}</ol>
+        {days.map((d) => {
+          const here = data?.filter((i) => { const t = new Date(i.starts_at); return t >= d && t.getTime() < d.getTime() + DAY; }) ?? [];
+          return (
+            <section key={d.getTime()} className={d.toDateString() === new Date().toDateString() ? "day today" : "day"}>
+              <h3>{d.toLocaleDateString([], { weekday: "short" })}<b>{d.getDate()}</b></h3>
+              <div className="grid">
+                {here.map((i) => {
+                  const t = new Date(i.starts_at);
+                  const same = here.filter((o) => o.starts_at === i.starts_at);
+                  return (
+                    <button key={i.id} className={`booking p${people.indexOf(i.interviewer) % 4}`} aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? undefined : i.id)}
+                      style={{ top: `${((hours(t) - OPENS) / (CLOSES - OPENS)) * 100}%`, left: `${(same.indexOf(i) / same.length) * 100}%`, width: `${100 / same.length}%` }}>
+                      <strong>{i.name}</strong><span>{t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} with {i.interviewer.split(" ")[0]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      {data?.filter((i) => i.id === open).map((i) => <div key={i.id} className="card pulled"><h3>{i.name}</h3><p>{i.role_title} with {i.interviewer}</p><p>{i.label}</p><button onClick={() => void download(i.id, i.name)}>Calendar file</button></div>)}
+      {isAdmin && <div className="paper"><Interviewers /></div>}
+    </main>
   );
 }
 
@@ -86,14 +121,22 @@ export function People({ canWork, opened }: { canWork: boolean; opened: (id: num
   return (
     <Page title="Candidates">
       {(error || problem) && <p className="notice bad" role="alert">{error || problem}</p>}
-      <ul className="rows">
-        {data?.map((c) => (
-          <li key={c.id}>
-            <div><strong>{c.name}</strong><span>{c.role_title}, {c.stage}</span></div>
-            {c.waiting ? <span className="tag">Waiting for you</span> : c.offered ? <span className="tag">Times offered</span> : canWork && c.stage === "Screening" && <button onClick={() => void invite(c.id)}>Find times</button>}
-          </li>
-        ))}
-      </ul>
+      <div className="board">
+        {["Screening", "Interview", "Rejected"].map((stage) => {
+          const here = data?.filter((c) => c.stage === stage) ?? [];
+          return (
+            <section key={stage}>
+              <h3>{stage === "Rejected" ? "Closed" : stage} <span>{here.length}</span></h3>
+              {here.map((c) => (
+                <div key={c.id} className="card">
+                  <strong>{c.name}</strong><span>{c.role_title}</span>
+                  {c.waiting ? <span className="tag care">Waiting for you</span> : c.offered ? <span className="tag">Times offered</span> : canWork && stage === "Screening" && <button onClick={() => void invite(c.id)}>Find times</button>}
+                </div>
+              ))}
+            </section>
+          );
+        })}
+      </div>
       {canWork && (
         <>
           <h3>Paste a reply</h3>

@@ -14,6 +14,8 @@ npm ci
 npm run demo      # http://localhost:8787, invented people, no keys, no database to install
 ```
 
+**It works like a desk.** Replies are letters in a tray, and sheets can be dragged around. Marker shows the words the agent relied on, and a thread ties each claim to its record. Nothing leaves until a person holds down the stamp. It works by keyboard, on a phone, and with motion turned off.
+
 TypeScript, React, Node (Fastify) and Postgres. The demo runs on PGlite, which is Postgres compiled to WebAssembly, so both use the same SQL.
 
 ## What happens to a reply
