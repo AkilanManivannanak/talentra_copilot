@@ -2,8 +2,11 @@ import { buildApp } from "./app.ts";
 import { openDb } from "./db.ts";
 import { googleReady, sync } from "./google.ts";
 import { modelFromEnv } from "./llm.ts";
+import { startTracing } from "./trace.ts";
+import { startWorker } from "./worker.ts";
 import { assertDemoDatabase, resetDemo, seedDemo } from "./seed.ts";
 
+const stopTracing = await startTracing();
 const demo = process.env.DEMO_MODE === "1";
 if (!demo && !process.env.DATABASE_URL) {
   console.error("Set DATABASE_URL to a Postgres database, or run `npm run demo` to try it with invented data.");
@@ -18,7 +21,7 @@ if (demo && demoUrl) await assertDemoDatabase(demoUrl);
 const db = await openDb(demo ? demoUrl : process.env.DATABASE_URL);
 if (demo) await (demoUrl ? resetDemo(db) : seedDemo(db));
 const model = modelFromEnv();
-const app = await buildApp({ db, model, demo });
+const app = await buildApp({ db, model, demo, env: demo ? { ...process.env, HUBSPOT_TOKEN: undefined } : process.env });
 const port = Number(process.env.PORT ?? 8787);
 await app.listen({ port, host: process.env.HOST ?? "127.0.0.1" });
 console.log(`Coordinator is running on http://localhost:${port}${demo ? " (demo data, resets on restart)" : ""}`);
@@ -31,4 +34,5 @@ if (!demo && googleReady(process.env)) {
   };
   void loop();
 }
-for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => app.close().then(() => db.close()).then(() => process.exit(0)));
+const stopWorker = startWorker(db, demo ? {} : process.env); // the demo never writes to a real CRM or mailbox
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => app.close().then(stopWorker).then(() => db.close()).then(stopTracing).then(() => process.exit(0)));

@@ -171,3 +171,75 @@ create table if not exists briefs (
   gaps jsonb not null default '[]',
   useful boolean
 );
+
+-- Sales: deals come from HubSpot, follow-ups are proposals, and crm_writes is the queue of approved work.
+create table if not exists deals (
+  id integer generated always as identity primary key,
+  hubspot_id text unique,
+  name text not null,
+  company text,
+  stage text not null default '',
+  amount double precision,
+  next_step text not null default '',
+  contact_name text,
+  contact_email text,
+  open boolean not null default true,
+  synced_at timestamptz
+);
+create table if not exists follow_ups (
+  id integer generated always as identity primary key,
+  deal_id integer not null references deals(id),
+  call_date date not null,
+  notes text not null,
+  items jsonb not null,
+  subject text not null,
+  email text not null,
+  source text not null,
+  needs_care boolean not null default false,
+  dropped integer not null default 0,
+  version integer not null default 1,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'dismissed')),
+  created_by text not null,
+  created_at timestamptz not null default now(),
+  decided_at timestamptz,
+  decided_by integer references users(id),
+  handling_seconds integer,
+  edited boolean not null default false
+);
+create unique index if not exists one_pending_follow_up on follow_ups (deal_id) where status = 'pending';
+create index if not exists follow_ups_by_deal on follow_ups (deal_id, id);
+create index if not exists open_deals on deals (name) where open;
+create table if not exists crm_writes (
+  id integer generated always as identity primary key,
+  follow_up_id integer not null references follow_ups(id),
+  kind text not null check (kind in ('note', 'task', 'next_step', 'gmail_draft')),
+  payload jsonb not null,
+  -- unsure: the request was sent but no answer came back, so repeating it could create a second copy.
+  status text not null default 'queued' check (status in ('queued', 'working', 'done', 'failed', 'unsure', 'not_connected')),
+  attempts integer not null default 0,
+  next_at timestamptz not null default now(),
+  lease_until timestamptz,
+  external_id text,
+  error text
+);
+create index if not exists crm_writes_by_follow_up on crm_writes (follow_up_id);
+create index if not exists crm_writes_due on crm_writes (next_at) where status in ('queued', 'working');
+
+-- Other AI agents that may use this app, each with its own identity and permissions.
+create table if not exists agents (
+  id integer generated always as identity primary key,
+  name text not null unique,
+  client_id text not null unique,
+  secret_hash text not null,
+  scopes jsonb not null,
+  created_by integer not null references users(id),
+  created_at timestamptz not null default now(),
+  revoked_at timestamptz,
+  last_used timestamptz
+);
+create table if not exists agent_tokens (
+  token_hash text primary key,
+  agent_id integer not null references agents(id) on delete cascade,
+  scopes jsonb not null,
+  expires_at timestamptz not null
+);

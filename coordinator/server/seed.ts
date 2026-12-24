@@ -4,8 +4,9 @@ import { receive, suggestTimes } from "./agent.ts";
 import type { User } from "./auth.ts";
 import { type Db, one } from "./db.ts";
 import { approve } from "./decide.ts";
+import { prepareFollowUp } from "./followup.ts";
 
-const TABLES = ["users", "sessions", "candidates", "interviewers", "busy", "interviews", "offers", "messages", "proposals", "corrections", "learned_phrases", "outbox", "ai_calls", "settings", "audit", "google_connection", "oauth_states", "accounts", "account_notes", "briefs"];
+const TABLES = ["users", "sessions", "candidates", "interviewers", "busy", "interviews", "offers", "messages", "proposals", "corrections", "learned_phrases", "outbox", "ai_calls", "settings", "audit", "google_connection", "oauth_states", "accounts", "account_notes", "briefs", "deals", "follow_ups", "crm_writes", "agents", "agent_tokens"];
 
 const PEOPLE = [
   ["Maya Okafor", "maya@example.com", "America/New_York", "Data Engineer"],
@@ -65,6 +66,14 @@ export async function seedDemo(db: Db): Promise<void> {
     const company = await one<{ id: number }>(db, "insert into accounts (name) values ($1) returning id", [name]);
     for (const [days, body] of notes) await db.query("insert into account_notes (account_id, happened_on, body) values ($1,$2,$3)", [company!.id, ago(days), body]);
   }
+
+  const deals = [
+    ["Harbor Street disputes desk", "Harbor Street Credit Union", "Evaluation", 42000, "Send security questionnaire", "Lena Ortiz", "lena@example.com"],
+    ["Pinecrest support pilot", "Pinecrest Medical Supply", "Proposal", 18500, "", "Raj Bose", "raj@example.com"],
+    ["Northfield onboarding", "Northfield Freight", "Discovery", 27000, "Book second call", "Ines Moreau", "ines@example.com"],
+  ];
+  for (const d of deals) await db.query("insert into deals (name, company, stage, amount, next_step, contact_name, contact_email) values ($1,$2,$3,$4,$5,$6,$7)", d);
+  await prepareFollowUp(db, null, "agent:Notetaker", { dealId: 1, callDate: ago(1)!, notes: "Good call with Lena, the pilot scope is settled. We will send the revised security answers by Friday. Lena agreed to share 20 closed cases with names removed. Let's meet again in 7 days to go through the results. Her compliance lead is worried about how long records are kept. They have a budget of $42,000 for this year." });
 }
 
 /** Demo mode wipes its database, so it only accepts one that is empty or already holds this demo and nothing else. */

@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { type Span, SpanStatusCode, context, trace } from "@opentelemetry/api";
 import { fileURLToPath } from "node:url";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
@@ -15,11 +16,13 @@ import { type ModelConfig, logCall, modelStatus, monthSpend } from "./llm.ts";
 import { backtest } from "./backtest.ts";
 import { accessToken, beginConnect, disconnect, finishConnect, googleReady, pullBusy, sync } from "./google.ts";
 import { prepare } from "./prep.ts";
+import { agentRoutes, dealRoutes } from "./sales-routes.ts";
 import { ics, label } from "./scheduling.ts";
 import { resetDemo } from "./seed.ts";
+import { openSpan } from "./trace.ts";
 
 declare module "fastify" {
-  interface FastifyRequest { user: User; token: string }
+  interface FastifyRequest { user: User; token: string; span?: Span }
 }
 export interface AppOptions { db: Db; model?: ModelConfig | null; demo?: boolean; env?: Record<string, string | undefined>; now?: () => Date }
 
@@ -50,6 +53,18 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
   const read = { preHandler: needs("viewer") };
   const work = { preHandler: needs("coordinator") };
   const admin = { preHandler: needs("admin") };
+
+  // One trace per request. The route pattern is recorded, not the full address.
+  app.addHook("onRequest", (request, _reply, done) => {
+    request.span = openSpan(`${request.method} ${request.routeOptions.url ?? "unknown"}`, { "http.request.method": request.method, "http.route": request.routeOptions.url ?? "unknown" });
+    done();
+  });
+  app.addHook("preHandler", (request, _reply, done) => context.with(trace.setSpan(context.active(), request.span!), done));
+  app.addHook("onResponse", async (request, reply) => {
+    request.span?.setAttribute("http.response.status_code", reply.statusCode);
+    if (reply.statusCode >= 500) request.span?.setStatus({ code: SpanStatusCode.ERROR });
+    request.span?.end();
+  });
 
   app.get("/health", async () => {
     await db.query("select 1");
@@ -268,6 +283,10 @@ export async function buildApp({ db, model = null, demo = false, env = process.e
     await db.query("update briefs set useful = $2 where id = $1", [id, useful]);
     return { ok: true };
   });
+
+  const shared = { db, model, env, now, read, work, admin };
+  dealRoutes(app, shared);
+  agentRoutes(app, shared);
 
   // --- try it on old replies first ---
   app.post("/api/backtest", work, async (request) => {

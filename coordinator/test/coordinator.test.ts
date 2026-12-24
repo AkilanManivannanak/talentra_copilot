@@ -134,7 +134,7 @@ describe("people stay in control", () => {
   });
   it("gives MCP clients no way to approve", async () => {
     const tools = Object.keys((buildMcp(db) as unknown as { _registeredTools: object })._registeredTools);
-    expect(tools.sort()).toEqual(["list_interviews", "list_waiting", "suggest_times"]);
+    expect(tools.sort()).toEqual(["list_deals", "list_interviews", "list_waiting", "prepare_follow_up", "suggest_times"]);
   });
 });
 

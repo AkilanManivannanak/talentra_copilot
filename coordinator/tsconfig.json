@@ -14,5 +14,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["server", "web", "eval", "test", "vite.config.ts"]
+  "include": ["server", "web", "eval", "load", "test", "vite.config.ts"]
 }

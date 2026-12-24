@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Activity, Calendar, People } from "./pages.tsx";
+import { Deals } from "./deals.tsx";
 import { Desk } from "./desk.tsx";
 import { type QueueItem, type User, api, setToken, signedIn } from "./api.ts";
 import { CallPrep } from "./prep.tsx";
 import { Results } from "./results.tsx";
 import "./style.css";
 
-const TABS = ["Replies", "Interviews", "Candidates", "Call prep", "Results", "History"] as const;
+const TABS = ["Replies", "Interviews", "Candidates", "Deals", "Call prep", "Results", "History"] as const;
 type Tab = (typeof TABS)[number];
 
 function SignIn() {
@@ -25,7 +26,7 @@ function SignIn() {
   return (
     <main className="signin">
       <h1>The busywork, prepared. The decision, yours.</h1>
-      <p>Agents read candidate replies and prepare sales calls. You check the source and approve.</p>
+      <p>Agents read candidate replies, prepare sales calls and write up what was agreed. You check the source and approve.</p>
       {demo ? (
         <div className="roles">
           <button className="primary" onClick={() => enter("/api/demo-login", { role: "admin" })}>Open the demo</button>
@@ -74,6 +75,7 @@ function App() {
       {tab === "Replies" && <Desk queue={queue} refresh={refresh} canWork={canWork} selected={selected} select={setSelected} />}
       {tab === "Interviews" && <Calendar isAdmin={user.role === "admin"} />}
       {tab === "Candidates" && <People canWork={canWork} opened={(id) => { setSelected(id); void refresh(); setTab("Replies"); }} />}
+      {tab === "Deals" && <Deals canWork={canWork} />}
       {tab === "Call prep" && <CallPrep canWork={canWork} />}
       {tab === "Results" && <Results isAdmin={user.role === "admin"} canWork={canWork} />}
       {tab === "History" && <Activity canWork={canWork} />}

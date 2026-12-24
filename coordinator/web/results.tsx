@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Agents } from "./agents.tsx";
 import { api } from "./api.ts";
 import { INTENT } from "./desk.tsx";
 import { Backtest, Google } from "./tools.tsx";
@@ -11,6 +12,7 @@ export function Results({ isAdmin, canWork }: { isAdmin: boolean; canWork: boole
   const numbers = useLoad<Numbers>("/api/results");
   const ai = useLoad<Ai>("/api/ai");
   const [error, setError] = useState("");
+  const sales = useLoad<{ handled: number; approved: number; unchanged: number; median: number | null }>("/api/sales-results").data;
   const save = async (change: object) => {
     try {
       await api("/api/settings", "PUT", change);
@@ -45,6 +47,13 @@ export function Results({ isAdmin, canWork }: { isAdmin: boolean; canWork: boole
         <div><dt>Typical time each</dt><dd>{n.medianSeconds === null ? "n/a" : `${Math.round(n.medianSeconds)} s`}</dd></div>
         <div><dt>Readings people changed</dt><dd>{n.handled ? `${Math.round((100 * n.corrected) / n.handled)}%` : "n/a"}</dd></div>
       </dl>
+      {sales && sales.handled > 0 && (
+        <dl className="figures">
+          <div><dt>Follow-ups handled</dt><dd>{sales.handled}</dd></div>
+          <div><dt>Typical time each</dt><dd>{Math.round(sales.median ?? 0)} s</dd></div>
+          <div><dt>Approved without edits</dt><dd>{sales.approved ? `${Math.round((100 * sales.unchanged) / sales.approved)}%` : "n/a"}</dd></div>
+        </dl>
+      )}
       <h3>AI</h3>
       <div className="ai">
         <p>{a.model ? <><strong>{a.model}</strong> reads replies{a.enabled ? "" : ", currently off"}.</> : "No model connected. Simple rules read replies and pass most to a person."}</p>
@@ -61,8 +70,10 @@ export function Results({ isAdmin, canWork }: { isAdmin: boolean; canWork: boole
       <h3>Google</h3>
       <Google isAdmin={isAdmin} canWork={canWork} />
       {canWork && <><h3>Test it on past replies</h3><Backtest /></>}
+      <h3>Other agents</h3>
+      <Agents isAdmin={isAdmin} />
       <h3>Connected tools</h3>
-      <ul className="chips">{Object.entries(a.connected).map(([name, on]) => <li key={name} className={on ? "on" : ""}>{name === "sec filings" ? "SEC filings" : name[0]!.toUpperCase() + name.slice(1)}{on ? "" : " (not connected)"}</li>)}</ul>
+      <ul className="chips">{Object.entries(a.connected).map(([name, on]) => <li key={name} className={on ? "on" : ""}>{name === "sec filings" ? "SEC filings" : name === "hubspot" ? "HubSpot" : name[0]!.toUpperCase() + name.slice(1)}{on ? "" : " (not connected)"}</li>)}</ul>
       <h3>Taught by your team</h3>
       {a.learned.length === 0 ? <p className="hint">When you change a reading, mark the words that show it. They appear here.</p> : (
         <ul className="rows">{a.learned.map((l) => <li key={l.phrase}><div><strong>"{l.phrase}"</strong><span>{INTENT[l.intent]}, taught by {l.taught_by}</span></div>{isAdmin && <button onClick={() => void api("/api/learned", "DELETE", { phrase: l.phrase }).then(ai.load)}>Forget</button>}</li>)}</ul>

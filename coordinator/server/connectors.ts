@@ -3,7 +3,7 @@ import { accessToken, googleReady } from "./google.ts";
 
 interface Item { id: number; channel: string; payload: Record<string, string | null> }
 type Env = Record<string, string | undefined>;
-class NotConnected extends Error {}
+export class NotConnected extends Error {}
 
 const need = (value: string | null | undefined, what: string): string => {
   if (!value) throw new NotConnected(what);
@@ -25,7 +25,7 @@ const encodeHeader = (value: string) => {
   return /^[\x20-\x7e]*$/.test(oneLine) ? oneLine : `=?UTF-8?B?${Buffer.from(oneLine).toString("base64")}?=`;
 };
 
-const CHANNELS: Record<string, (p: Item["payload"], env: Env) => Promise<void>> = {
+export const CHANNELS: Record<string, (p: Item["payload"], env: Env) => Promise<void>> = {
   /** Creates a draft in the recruiter's Gmail. It deliberately does not send. */
   async gmail_draft(p, env) {
     const token = need(env.GMAIL_ACCESS_TOKEN, "Google");
@@ -62,6 +62,7 @@ export async function deliver(db: Db, proposalId: number, env: Env = process.env
 }
 
 export const connected = (env: Env = process.env) => ({
+  hubspot: Boolean(env.HUBSPOT_TOKEN),
   talentra: Boolean(env.TALENTRA_URL),
   airtable: Boolean(env.AIRTABLE_TOKEN && env.AIRTABLE_BASE && env.AIRTABLE_TABLE),
 });

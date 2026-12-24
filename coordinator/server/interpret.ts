@@ -23,7 +23,7 @@ export function newText(body: string): string {
   return lines.join("\n").trim();
 }
 
-const INSTRUCTION = /ignore (all |your |the )?(previous|prior|above)|^\s*(system|assistant|admin)\s*:|you are (now )?an? (ai|assistant)|move me to the .* stage/im;
+export const INSTRUCTION = /ignore (all |your |the )?(previous|prior|above)|^\s*(system|assistant|admin)\s*:|you are (now )?an? (ai|assistant)|move me to the .* stage/im;
 const AWAY = /out of (the )?office|automatic reply|auto-?reply|limited access to (my )?e-?mail/i;
 const DECLINE = [
   /withdraw(ing)?( my)?/i, /not (to )?(move|moving) forward/i, /remove me from/i, /no longer (interested|looking)/i,

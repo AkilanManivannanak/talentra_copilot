@@ -2,6 +2,7 @@ import { z } from "zod";
 import { type Queryable, one } from "./db.ts";
 import { INTENTS, type Reading, newText } from "./interpret.ts";
 import { type Slot, label } from "./scheduling.ts";
+import { openSpan } from "./trace.ts";
 
 const Answer = z.object({
   intent: z.enum(INTENTS),
@@ -68,6 +69,7 @@ export async function ask<T>(
   const started = Date.now();
   const call: CallLog = { model: config.model, input: 0, output: 0, cost: 0, ms: 0, outcome: "ok" };
   let value: T | null = null;
+  const traced = openSpan(`chat ${config.model}`, { "gen_ai.operation.name": "chat", "gen_ai.provider.name": "anthropic", "gen_ai.request.model": config.model, "gen_ai.request.max_tokens": prompt.maxTokens });
   try {
     const response = await fetch(`${config.baseUrl}/v1/messages`, {
       method: "POST",
@@ -90,6 +92,7 @@ export async function ask<T>(
     call.outcome = error instanceof SyntaxError ? "rejected_format" : error instanceof Error && /^(http_\d+|cut_short)$/.test(error.message) ? error.message : "unreachable";
   }
   call.ms = Date.now() - started;
+  traced.setAttributes({ "gen_ai.usage.input_tokens": call.input, "gen_ai.usage.output_tokens": call.output, "app.cost_usd": call.cost, "app.outcome": call.outcome }).end();
   await log(call);
   return { value, outcome: call.outcome };
 }
