@@ -1,8 +1,9 @@
 # Coordinator
 
-Two agents that take routine work off a team, with a person making every decision:
+Agents that take routine work off a team, with a person making every decision:
 
 - **Recruiting coordination:** reads a candidate's reply, prepares the booking or answer, and waits for approval.
+- **After a sales call:** turns rough notes into a HubSpot update (note, tasks, next step) and a follow-up email.
 - **Call prep:** turns past meeting notes and SEC filings into a one-page brief. Click any line to see the words it came from.
 
 ![A reply on the left with the deciding words marked, the prepared booking on the right](../docs/media/coordinator.png)
@@ -25,6 +26,60 @@ TypeScript, React, Node (Fastify) and Postgres. The demo runs on PGlite, which i
 | **A person approves, edits, corrects or dismisses it** | `server/decide.ts` |
 | A Gmail draft is created, and the stage is updated in Talentra and Airtable | `server/connectors.ts` |
 
+## After a sales call
+
+![Items found in call notes, with the words each came from](../docs/media/deals.png)
+
+| Step | Where |
+|---|---|
+| Open deals, the contact and the current next step are read from HubSpot | `server/hubspot.ts` |
+| A model lists what each side promised, meetings, blockers and budget. An item stays only if its quote is really in the notes and it adds no numbers | `server/followup.ts` |
+| Days are worked out in code from the words used ("by Friday"). A vague one is left for a person | `server/dates.ts` |
+| The email is assembled from the checked items, not written freely | `server/followup.ts` |
+| **A person ticks, edits and approves** | `server/followup.ts` |
+| A Postgres-backed queue writes to HubSpot and creates a Gmail draft | `server/worker.ts` |
+
+**When things go wrong:**
+
+- HubSpot is busy: it waits and tries again.
+- No answer after sending: it stops and asks a person to check, because trying again could create a second copy.
+- Someone changed the next step in HubSpot meanwhile: their version stays.
+
+**How well does it read?** 30 invented call notes with 50 things to find, written after the rules were frozen and scored once:
+
+| Reader | Found | Correct | Wrong tasks |
+|---|---|---|---|
+| Rules only | 20% | 77% | 2 |
+| Model with the same checks | not measured yet | | |
+
+Rules alone miss most of it. They are a safety net, and this needs a model to be useful. To measure one, set the same keys as below and run `npm run eval:calls -- --model --write`.
+
+## Other agents, over MCP
+
+`/mcp` lets another AI agent use this app. Set `APP_URL` to turn it on, then add the agent under Results.
+
+- **Its own identity.** Each agent has its own id and secret, and swaps them for a token that lasts 15 minutes (OAuth client credentials). Only hashes are stored. Removing access works at once.
+- **Only what it was given.** Four permissions. An agent sees only the tools it may use.
+- **It can propose, not decide.** There is no approve tool.
+- **Everything is logged.** Every tool call, refused ones included, goes into the same hash-chained log as people's actions, without the text.
+
+Tested with the official MCP client. It has no browser sign-in, so apps that only support that cannot connect.
+
+## Under load
+
+40 clients at once for 20 seconds on Postgres 16, against a stand-in HubSpot that is slow and refuses one write in ten. Client and server shared a 2-core machine:
+
+| | p50 | p95 |
+|---|---|---|
+| List deals | 63 ms | 91 ms |
+| Agent tool call | 155 ms | 207 ms |
+| Prepare a follow-up (rules, no model) | 266 ms | 329 ms |
+| Approve | 102 ms | 142 ms |
+
+7,015 requests (348 a second), 0 errors. 817 follow-ups approved, 817 notes written, 0 written twice, log intact. The first run managed 146 a second and missed its 500 ms budget: two indexes were missing and the worker did one job at a time.
+
+Repeat it with `LOAD_DATABASE_URL=postgres://... npm run load` on an empty database.
+
 ## Call prep
 
 A line reaches the brief only if its quote is really in the source it names and every number in it is in that quote. The rest are removed, and the brief says how many. Without a model it quotes the sources directly.
@@ -33,7 +88,7 @@ SEC data comes from the SEC's public APIs. It stays off until you set `SEC_USER_
 
 ## Where people stay in control
 
-- `approve()` is the only code that books, changes a stage or creates a message. The MCP server has no approve tool.
+- `approve()` and `approveFollowUp()` are the only code that books, changes a record or creates a message. The MCP server has no approve tool.
 - The agent never makes up an answer. It leaves a gap, and a reply with a gap cannot be approved.
 - If someone edits the reply so it no longer mentions the time being booked, approval is refused.
 - Postgres itself refuses a double booking, even when two people approve at the same moment.
@@ -76,7 +131,11 @@ Roles: **viewer** looks, **coordinator** handles replies, **admin** also sets th
 
 **AI spending** is recorded per call. At the monthly limit, or when switched off, the rules take over.
 
-`npm run mcp` starts an MCP server that can list work and suggest times.
+`npm run mcp` starts a local MCP server for someone who already has the database address. For other agents, use `/mcp` above.
+
+**HubSpot:** in HubSpot, open Development, Keys, Service keys and create one with read access to deals, contacts and companies, and write access to deals. Notes and tasks also need write access; HubSpot shows the exact permission if one is missing. Put it in `HUBSPOT_TOKEN`. Try it on a test account first.
+
+**Hosting it:** [`DEPLOY.md`](DEPLOY.md) has the steps for Google Cloud Run.
 
 ## Putting the demo online
 
@@ -96,12 +155,13 @@ The demo is shared and has open sign-in. It holds invented people only, and refr
 
 ## Not done yet
 
-- Google, Airtable and the SEC are tested against stand-in servers, not live accounts. Talentra was tested live.
+- HubSpot, Google, Airtable and the SEC are tested against stand-in servers, not live accounts. Talentra was tested live.
 - Approved interviews are not written to Google Calendar. Download the calendar file instead.
-- Meeting notes are typed or pasted. There is no CRM connection.
+- Meeting notes are typed, pasted or sent by another agent. Call prep does not read notes from HubSpot yet.
+- The Cloud Run steps have not been run end to end.
 - The background check runs inside the app, so run one copy of it.
 - No team has used this for real work yet.
 
 ## Tests
 
-`npm test` runs 44 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.
+`npm test` runs 81 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.

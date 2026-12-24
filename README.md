@@ -14,8 +14,8 @@ make eval           # nDCG@5 / P@3 / MRR against graded relevance judgements
 make benchmark      # cold and warm latency, reported separately
 ```
 
-**New: [Coordinator](coordinator/)**, a TypeScript, React and Postgres app with two agents: one reads candidate
-replies and prepares the next step, the other prepares sales calls from notes and SEC filings. People approve everything. It read 94% of 50 held-out replies correctly with no harmful suggestions, against 48% for rules alone. Try it with `cd coordinator && npm ci && npm run demo`.
+**New: [Coordinator](coordinator/)**, a TypeScript, React and Postgres app whose agents read candidate
+replies, prepare sales calls, and turn call notes into HubSpot updates. Other AI agents can use it over MCP with their own identity and permissions. People approve everything. It read 94% of 50 held-out replies correctly with no harmful suggestions, against 48% for rules alone. Try it with `cd coordinator && npm ci && npm run demo`.
 
 ![Coordinator: a reply with the deciding words marked, and the prepared booking](docs/media/coordinator.png)
 
