@@ -109,6 +109,10 @@ mark.found { padding: .08em .12em; margin: 0 -.12em; border-radius: .5em .2em .6
 .stamp .ring { position: absolute; right: 9px; top: 9px; width: 22px; rotate: -90deg; }
 .ring circle { fill: none; stroke: var(--mark); stroke-width: 5; stroke-dasharray: 100; stroke-dashoffset: 100; }
 .stamp:not(.press) .ring { opacity: 0; }
+.stamp.press .ring circle { animation: fill .52s linear forwards; }
+@keyframes fill { to { stroke-dashoffset: 0; } }
+.stamp.short small { color: #ffe066; font-weight: 650; }
+.looking { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin: 0; padding: 10px 20px; background: #ffe066; color: #1c2a33; font-weight: 600; }
 .says { font-weight: 700; line-height: 1.25; }
 .says small { display: block; font-weight: 400; font-size: .85rem; color: #b9c8d0; }
 .stamp:disabled { opacity: 1; }

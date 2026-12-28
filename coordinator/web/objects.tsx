@@ -38,15 +38,16 @@ export const Mark = ({ word, ink, by, fresh }: { word: string; ink: Ink; by?: st
 const HOLD = 520;
 /**
  * The only way anything leaves the desk. Press and hold: the stamp travels to the paper, leaves its mark, then the work is done.
- * Keyboard and screen reader users press it like any other button.
+ * Keyboard and screen reader users press it like any other button. With `tap`, a plain click is enough, for steps that approve nothing.
  */
-export function Stamp({ label, word, ink, locked, busy, target, onStamp }: { label: string; word: string; ink: Ink; locked?: string; busy?: boolean; target: RefObject<HTMLElement | null>; onStamp: () => Promise<boolean> }) {
+export function Stamp({ label, word, ink, locked, busy, tap, target, onStamp }: { label: string; word: string; ink: Ink; locked?: string; busy?: boolean; tap?: boolean; target: RefObject<HTMLElement | null>; onStamp: () => Promise<boolean> }) {
   const tool = useRef<HTMLSpanElement>(null);
-  const ring = useRef<Animation>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [short, setShort] = useState(false);
   const [state, setState] = useState<"rest" | "press" | "away">("rest");
   const [landed, setLanded] = useState(false);
   const alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; clearTimeout(timer.current); }; }, []);
 
   const go = async () => {
     if (state === "away" || busy || locked) return;
@@ -57,12 +58,14 @@ export function Stamp({ label, word, ink, locked, busy, target, onStamp }: { lab
       const a = tool.current.getBoundingClientRect();
       const b = paper.getBoundingClientRect();
       const [dx, dy] = [b.left + b.width / 2 - (a.left + a.width / 2), b.top + b.height / 2 - (a.top + a.height * 0.86)];
-      await tool.current.animate([
+      const flight = tool.current.animate([
         { transform: "translate(0, 0)" },
         { transform: `translate(${dx * 0.55}px, ${Math.min(dy, 0) * 0.6 - 110}px) scale(1.16)`, offset: 0.45 },
         { transform: `translate(${dx}px, ${dy - 74}px) scale(1.16)`, offset: 0.76, easing: "cubic-bezier(.6,0,1,.6)" },
         { transform: `translate(${dx}px, ${dy}px) scale(1)` },
-      ], { duration: 620, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).finished.catch(() => {});
+      ], { duration: 620, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+      // The work must never wait on an animation the browser has paused or dropped.
+      await Promise.race([flight.finished.catch(() => {}), new Promise((r) => setTimeout(r, 900))]);
       setLanded(true);
       paper.closest(".sheet")?.animate([{ translate: "0 0" }, { translate: "0 4px" }, { translate: "0 0" }], { duration: 160 });
       void tool.current?.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: `translate(${dx}px, ${dy - 90}px) scale(1.14)`, offset: 0.35 }, { transform: "translate(0, 0)" }], { duration: 560, delay: 140, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" });
@@ -77,22 +80,23 @@ export function Stamp({ label, word, ink, locked, busy, target, onStamp }: { lab
     if (e.button !== 0 || locked || busy || state !== "rest") return;
     e.currentTarget.setPointerCapture(e.pointerId);
     setState("press");
-    const circle = e.currentTarget.querySelector(".ring circle")!;
-    ring.current = circle.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: HOLD, fill: "forwards" });
-    ring.current.finished.then(() => { ring.current = null; circle.getAnimations().forEach((a) => a.cancel()); void go(); }, () => {});
+    setShort(false);
+    timer.current = setTimeout(() => { timer.current = undefined; void go(); }, HOLD);
   };
-  const release = () => {
-    if (!ring.current) return;
-    ring.current.cancel();
-    ring.current = null;
+  const release = (e: PointerEvent) => {
+    if (timer.current === undefined) return;
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    if (tap && e.type === "pointerup") return void go();
     setState("rest");
+    setShort(true);
   };
   return (
     <>
-      <button className={`stamp ${ink} ${state}`} disabled={Boolean(locked) || busy} onPointerDown={press} onPointerUp={release} onPointerCancel={release} onClick={(e) => { if (e.detail === 0) void go(); }} aria-label={label} title={locked}>
+      <button className={`stamp ${ink} ${state} ${short ? "short" : ""}`} disabled={Boolean(locked) || busy} onPointerDown={press} onPointerUp={release} onPointerCancel={release} onClick={(e) => { if (e.detail === 0) void go(); }} aria-label={label} title={locked}>
         <span className="tool" ref={tool} aria-hidden="true"><Tool ink={ink} /></span>
         <svg className="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" pathLength="100" /></svg>
-        <span className="says">{label}<small>{locked ?? "Hold to stamp"}</small></span>
+        <span className="says">{label}<small role={short ? "status" : undefined}>{locked ?? (tap ? "Click to start" : short ? "Keep holding until it lands" : "Press and hold")}</small></span>
       </button>
       {landed && target.current && <Landing on={target.current}><Mark word={word} ink={ink} fresh /></Landing>}
     </>

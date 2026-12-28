@@ -49,7 +49,7 @@ function SignIn() {
       </Sheet>
       {demo && (
         <div className="tools">
-          <Stamp label="Open the demo" word="Come in" ink="green" target={spot} onStamp={() => enter("/api/demo-login", { role: "admin" })} />
+          <Stamp label="Open the demo" word="Come in" ink="green" tap target={spot} onStamp={() => enter("/api/demo-login", { role: "admin" })} />
           <button onClick={() => void enter("/api/demo-login", { role: "viewer" })}>Just look around</button>
         </div>
       )}
@@ -61,11 +61,13 @@ function App() {
   const [user, setUser] = useState<User>();
   const [brief, setBrief] = useState<number>();
   const [tab, setTab] = useState<Tab>(new URLSearchParams(location.search).has("google") ? "Results" : "Replies");
+  const [demo, setDemo] = useState(false);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [selected, setSelected] = useState<number>();
   const refresh = useCallback(async () => setQueue(await api<QueueItem[]>("/api/queue")), []);
   useEffect(() => {
     void api<User>("/api/me").then(setUser);
+    void api<{ demo: boolean }>("/api/config").then((c) => setDemo(c.demo), () => {});
     void refresh();
     const timer = setInterval(() => void refresh().catch(() => {}), 15_000);
     return () => clearInterval(timer);
@@ -85,6 +87,9 @@ function App() {
         </nav>
         <button className="quiet" onClick={() => void api("/api/logout", "POST").finally(() => { setToken(""); location.reload(); })}>Sign out</button>
       </header>
+      {demo && !canWork && (
+        <p className="looking">You are only looking, so there is no stamp. <button className="primary" onClick={() => void api<{ token: string }>("/api/demo-login", "POST", { role: "admin" }).then(({ token }) => { setToken(token); location.reload(); })}>Pick up the stamp</button></p>
+      )}
       {tab === "Replies" && <Desk queue={queue} refresh={refresh} canWork={canWork} selected={selected} select={setSelected} />}
       {tab === "Interviews" && <Calendar isAdmin={user.role === "admin"} />}
       {tab === "Candidates" && <People canWork={canWork} opened={(id) => { setSelected(id); void refresh(); setTab("Replies"); }} />}
