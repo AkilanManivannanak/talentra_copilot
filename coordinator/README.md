@@ -208,4 +208,4 @@ The demo is shared and has open sign-in. It holds invented people only, and refr
 
 ## Tests
 
-`npm test` runs 131 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.
+`npm test` runs 151 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.

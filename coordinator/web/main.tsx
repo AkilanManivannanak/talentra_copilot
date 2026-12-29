@@ -4,6 +4,7 @@ import { Activity, Calendar, People } from "./pages.tsx";
 import { Deals } from "./deals.tsx";
 import { Desk } from "./desk.tsx";
 import { type QueueItem, type User, api, setToken, signedIn } from "./api.ts";
+import { openExample, wanted } from "./examples.ts";
 import { CallPrep } from "./prep.tsx";
 import { Reviews } from "./reviews.tsx";
 import { Results } from "./results.tsx";
@@ -19,6 +20,8 @@ function SignIn() {
   const [demo, setDemo] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   useEffect(() => void api<{ demo: boolean }>("/api/config").then((c) => setDemo(c.demo), (e: Error) => setError(e.message)), []);
+  // A link to an example goes straight to it.
+  useEffect(() => { if (demo && wanted()) void api<{ token: string }>("/api/demo-login", "POST", { role: "admin" }).then(({ token }) => { setToken(token); location.reload(); }, (e: Error) => setError(e.message)); }, [demo]);
   const spot = useRef<HTMLDivElement>(null);
   const enter = async (url: string, body: object) => {
     try {
@@ -64,6 +67,8 @@ function App() {
   const [demo, setDemo] = useState(false);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [selected, setSelected] = useState<number>();
+  const [review, setReview] = useState<number>();
+  const [example] = useState(wanted);
   const refresh = useCallback(async () => setQueue(await api<QueueItem[]>("/api/queue")), []);
   useEffect(() => {
     void api<User>("/api/me").then(setUser);
@@ -72,6 +77,15 @@ function App() {
     const timer = setInterval(() => void refresh().catch(() => {}), 15_000);
     return () => clearInterval(timer);
   }, [refresh]);
+  const role = user?.role;
+  useEffect(() => {
+    if (!demo || !example || !role || !wanted()) return;
+    if (role === "viewer") return void api<{ token: string }>("/api/demo-login", "POST", { role: "admin" }).then(({ token }) => { setToken(token); location.reload(); });
+    void openExample(example).then(async (made) => {
+      if (made.review) { setReview(made.review); setTab("Reviews"); }
+      if (made.proposal) { await refresh(); setSelected(made.proposal); }
+    }).catch(() => {});
+  }, [demo, example, role, refresh]);
   if (!user) return null;
   const canWork = user.role !== "viewer";
   return (
@@ -80,7 +94,7 @@ function App() {
         <strong>Coordinator</strong>
         <nav aria-label="Sections">
           {TABS.map((t) => (
-            <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => { setBrief(undefined); setTab(t); }}>
+            <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => { setBrief(undefined); setReview(undefined); setTab(t); }}>
               {t}{t === "Replies" && queue.length > 0 && <b>{queue.length}</b>}
             </button>
           ))}
@@ -95,7 +109,7 @@ function App() {
       {tab === "Candidates" && <People canWork={canWork} opened={(id) => { setSelected(id); void refresh(); setTab("Replies"); }} />}
       {tab === "Deals" && <Deals canWork={canWork} openBrief={(id) => { setBrief(id); setTab("Call prep"); }} />}
       {tab === "Call prep" && <CallPrep canWork={canWork} open={brief} />}
-      {tab === "Reviews" && <Reviews canWork={canWork} isAdmin={user.role === "admin"} />}
+      {tab === "Reviews" && <Reviews key={review} first={review} canWork={canWork} isAdmin={user.role === "admin"} />}
       {tab === "Results" && <Results isAdmin={user.role === "admin"} canWork={canWork} />}
       {tab === "History" && <Activity canWork={canWork} />}
     </>

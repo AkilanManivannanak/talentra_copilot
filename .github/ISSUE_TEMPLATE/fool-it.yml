@@ -1,0 +1,35 @@
+name: I fooled it
+description: You wrote a reply that Talentra read wrongly. Show us.
+title: "Fooled: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: "Thank you for trying to break it. This page is public, so use invented names and messages only."
+  - type: textarea
+    id: message
+    attributes:
+      label: The message you wrote
+      placeholder: "Wednesday works, unless my train is late again, in which case no."
+    validations:
+      required: true
+  - type: dropdown
+    id: read
+    attributes:
+      label: What did Talentra say it was?
+      options: [Accepts a time, Needs new times, Withdrawing, Has a question, Needs a person, It was about an invoice or support message]
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What should it have said, and why?
+    validations:
+      required: true
+  - type: dropdown
+    id: harm
+    attributes:
+      label: If a person had approved it without looking, would it have hurt anyone?
+      options: ["Yes", "No", Not sure]
+    validations:
+      required: true

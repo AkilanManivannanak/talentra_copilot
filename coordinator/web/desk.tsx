@@ -22,10 +22,10 @@ export function Desk({ queue, refresh, canWork, selected, select }: { queue: Que
   const opened = useRef(Date.now());
   const box = useRef<HTMLTextAreaElement>(null);
   const spot = useRef<HTMLDivElement>(null);
-  const kept = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const current = selected ?? queue[0]?.id;
   // Approving happens at the bottom of the page and the reply to send is at the top.
-  useEffect(() => { if (notice && !notice.bad) kept.current?.scrollIntoView({ block: "center" }); }, [notice]);
+  useEffect(() => { panel.current?.scrollIntoView({ block: "center" }); }, [ready?.name, ready?.text]);
 
   const load = useCallback(async (id: number) => {
     const d = await api<Detail>(`/api/proposals/${id}`);
@@ -74,15 +74,21 @@ export function Desk({ queue, refresh, canWork, selected, select }: { queue: Que
       setBusy(false);
     }
   };
-  const approve = () => run(async () => {
-    const { outbox } = await api<{ outbox: { status: string }[] }>(`/api/proposals/${detail!.id}/approve`, "POST", { version: detail!.version, draft, seconds: seconds() });
-    if (outbox.some((o) => o.status === "failed")) throw new Error("Approved, but an outside tool did not answer. Retry it from History.");
-    if (outbox.some((o) => o.status === "done")) return "Approved. The draft is in Gmail.";
-    // Without Gmail the person sends the reply themselves. Browsers may refuse to copy here, so the text also stays on screen.
-    const copied = (await navigator.clipboard?.writeText(draft).then(() => true, () => false)) ?? false;
-    setReady({ name: detail!.name, text: draft, copied });
-    return "Approved. Nothing was sent: paste the reply into your own email.";
-  });
+  const approve = async () => {
+    let kept: typeof ready;
+    const done = await run(async () => {
+      const { outbox } = await api<{ outbox: { status: string }[] }>(`/api/proposals/${detail!.id}/approve`, "POST", { version: detail!.version, draft, seconds: seconds() });
+      if (outbox.some((o) => o.status === "failed")) throw new Error("Approved, but an outside tool did not answer. Retry it from History.");
+      if (outbox.some((o) => o.status === "done")) return "Approved. The draft is in Gmail.";
+      // Without Gmail the person sends the reply themselves. Browsers may refuse to copy here, so the text also stays on screen.
+      const copied = (await navigator.clipboard?.writeText(draft).then(() => true, () => false)) ?? false;
+      kept = { name: detail!.name, text: draft, copied };
+      return "Approved. Nothing was sent: paste the reply into your own email.";
+    });
+    // Only once the stamped sheets have left, so nothing moves under the stamp.
+    if (kept) setReady(kept);
+    return done;
+  };
   const correct = (intent: string, slot: number | null = null) => run(async () => {
     await api(`/api/proposals/${detail!.id}/correct`, "POST", { version: detail!.version, intent, slot, phrase: phrase || undefined });
     await load(detail!.id);
@@ -112,7 +118,7 @@ export function Desk({ queue, refresh, canWork, selected, select }: { queue: Que
       <main>
         {notice && <p className={notice.bad ? "slip bad" : "slip"} role="status">{notice.text}</p>}
         {ready && (
-          <section className="ready" ref={kept} aria-label="Approved reply">
+          <section className="ready" ref={panel} aria-label="Approved reply">
             <header><h3>Reply to {ready.name}</h3>
               <button className="primary" onClick={() => void navigator.clipboard?.writeText(ready.text).then(() => setReady({ ...ready, copied: true }), () => {})}>{ready.copied ? "Copied" : "Copy reply"}</button>
               <button onClick={() => setReady(undefined)}>Done</button></header>

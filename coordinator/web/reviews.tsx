@@ -1,4 +1,4 @@
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { api } from "./api.ts";
 import { type Ink, Mark, Marked, Sheet, Stamp, Thread } from "./objects.tsx";
 import { Page, QuickForm, useLoad } from "./pages.tsx";
@@ -20,11 +20,12 @@ const DONE: Record<string, string> = { pay: "Approved for payment", hold: "On ho
 /** On an alert, a similar record is the worry. Elsewhere, a mismatch is. */
 const mark = (kind: Kind, r: Check["result"]) => (r === "unknown" ? "Not known" : kind === "alert" ? (r === "problem" ? "Alike" : "Different") : r === "ok" ? "Fine" : "Check");
 
-export function Reviews({ canWork, isAdmin }: { canWork: boolean; isAdmin: boolean }) {
+export function Reviews({ canWork, isAdmin, first }: { canWork: boolean; isAdmin: boolean; first?: number }) {
   const { data, error, load } = useLoad<Row[]>("/api/reviews");
   const [open, setOpen] = useState<Review>();
   const [kind, setKind] = useState<Kind>("invoice");
   const show = async (id: number) => setOpen(await api<Review>(`/api/reviews/${id}`));
+  useEffect(() => { if (first) void show(first).catch(() => {}); }, [first]);
   if (open) return <Detail key={open.id} review={open} canWork={canWork} back={() => { setOpen(undefined); void load(); }} />;
   const waiting = data?.filter((r) => r.status === "pending") ?? [];
   const decided = data?.filter((r) => r.status !== "pending") ?? [];
