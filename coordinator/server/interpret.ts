@@ -38,6 +38,7 @@ const RESCHEDULE = [
   /push (this|it|the interview) back/i, /(move|shift|postpone|delay) (it|this|the interview|our)/i,
   /(can|could) we (do|move|find|try)/i, /(anything|something|any\w*) (after|later)/i, /(next|following) week/i,
   /week of the/i, /what else do you have/i, /(these|those|they) (times )?(don't|do not|won't) (suit|work)/i,
+  /\b(\d+|an?|half an) ?(minutes?|mins?|hours?|hrs?) (later|earlier)\b/i, /\bmake it (a bit |slightly )?(later|earlier)\b/i,
   /conflict/i, /any (mornings|afternoons|evenings)/i, /instead\b/i, /(do|have) it later/i, /double.?booked/i,
   /(more|some other) (options|times)/i, /(earlier|later) in the day/i, /\bredo\b/i, /missed (the|my|our) (call|interview)/i, /stuck (in|at)/i,
   /times you (sent|offered|gave)/i, /clash/i, /all during my/i, /only free on/i, /would be (easier|better)/i,
@@ -46,8 +47,10 @@ const RESCHEDULE = [
 const AGREES = /\b(works?|good|great|perfect|fine|ideal|suits?|confirm(ed|ing)?|available|free|happy|yes|yep|yeah|sure|please|pls|cheers|thanks|thank you|see you|let's|prefer|go (with|for)|can (do|make|meet)|(put|book|lock|sign) (me|in|us)|take|choose|pick|ok(ay)?|it is|is a go)\b/i;
 /** Words that mean the time is being discussed, not accepted. */
 const PROBLEM = /\b(clash(es)?|conflicts?|birthday|busy|at work|lecture|shift|appointment|another (meeting|interview|call)|rather than|earlier than|later than|forward this|all candidates|mark \w+ as|doubts?|still checking|unless)\b/i;
-const NEGATED = /\b(can't|cannot|can not|won't|not able|unable|no longer|isn't|is out|doesn't|don't|not|cancel|except|conflict)\b/i;
-const HEDGED = /\b(might|maybe|perhaps|not sure|unsure|let me check|let you know|get back to you|confirm (later|tomorrow|soon)|probably)\b/i;
+const NEGATED = /\b(can't|cannot|can not|won't|not able|unable|no longer|isn't|is out|doesn't|don't|not|cancel|except|conflict|(is|'s) a no)\b/i;
+const HEDGED = /\b(might|maybe|perhaps|not sure|unsure|let me check|let you know|get back to you|confirm (later|tomorrow|soon)|probably|try (for|to make|and make)|(can't|cannot|can not) promise|no promises|hopefully|if I can|tentative(ly)?)\b/i;
+/** The candidate changed their answer inside the message, so the first day they named may not be the one they want. */
+const RETRACTED = /\b(actually,? (no|not|make it|I can'?t|can we)|(?<!(can'?t|cannot) )\bwait[,.!]|scratch that|on second thought|change of plans?)/i;
 const QUESTION = /\?|^(what|when|where|who|how|why|will|would|does|do|is|are|can|could)\b/i;
 
 const WEEKDAY: [RegExp, number][] = [
@@ -92,6 +95,26 @@ function slotsNamed(clause: string, slots: Slot[], zone: string): number[] | nul
   return all.filter((i) => tests.every((t) => t.includes(i)));
 }
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const DAY_NAME = "(mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?";
+const DATE_NAME = "(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.? (\\d{1,2})(?:st|nd|rd|th)?|(\\d{1,2})(?:st|nd|rd|th)(?: of)?(?: (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)?)\\b";
+const DAY_THEN_DATE = new RegExp(`\\b${DAY_NAME},? (?:the )?${DATE_NAME}`, "gi");
+/** "Monday, January 6" when January 6 is a Wednesday. Nobody can tell which one they meant. */
+function datesDisagree(text: string, slots: Slot[], zone: string): boolean {
+  if (!slots.length) return false;
+  const near = DateTime.fromISO(slots[0]!.start, { zone });
+  return [...text.matchAll(DAY_THEN_DATE)].some(([, name, before, first, second, after]) => {
+    const day = Number(first ?? second);
+    const month = MONTHS.indexOf((before ?? after ?? "").toLowerCase()) + 1;
+    const options = [-1, 0, 1, 2]
+      .map((n) => (month ? near.set({ day: 1, month }).plus({ years: n }) : near.startOf("month").plus({ months: n })))
+      .map((m) => m.set({ day }))
+      // A month without a year means the one closest to the interviews.
+      .filter((d) => d.day === day && Math.abs(d.diff(near, "days").days) < (month ? 183 : 45));
+    return options.length > 0 && !options.some((d) => d.toFormat("ccc").toLowerCase() === name!.toLowerCase());
+  });
+}
+
 /** Transparent rules. Used when no model is configured, over budget or wrong, and as a cross-check when one is. */
 export function interpret(body: string, slots: Slot[], zone: string, learned: { phrase: string; intent: Intent }[] = []): Reading {
   const text = newText(body).replace(/[\u2018\u2019]/g, "'");
@@ -107,6 +130,11 @@ export function interpret(body: string, slots: Slot[], zone: string, learned: { 
 
   const declined = sentences.find((s) => DECLINE.some((re) => re.test(s)));
   if (declined) return make("decline", declined, "The candidate is leaving the process.");
+
+  const retracted = sentences.find((sentence) => RETRACTED.test(sentence));
+  if (retracted && (slotsNamed(text, slots, zone)?.length ?? 0) > 0) return make("unclear", retracted, "The candidate changed their answer in the message. A person should read it.");
+
+  if (datesDisagree(text, slots, zone)) return make("unclear", sentences.find((s) => datesDisagree(s, slots, zone)) ?? sentences[0]!, "The day and the date do not match. Ask which one they mean.");
 
   const chosen = new Set<number>();
   let otherTime = "";

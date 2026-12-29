@@ -79,13 +79,14 @@ const SENSITIVE: [RegExp, string][] = [
   [/\b(refund|charge ?back|charged (me )?(twice|double)|money back|overcharged|double[- ]billed|billed twice)\b/i, "It is about money back."],
   [/\b(lawyer|attorney|legal|sue|court|regulator|gdpr|bbb|small claims)\b/i, "It mentions legal action."],
   [/\b(hacked|breach|stolen|fraud|phish\w*|someone (else )?(logged|got) in|unauthori[sz]ed|didn'?t (log|sign) in)\b/i, "It may be a security problem."],
+  [/\b(never|didn'?t|did not) (order|buy|bought|purchas|authori[sz])\w*|\bcharged (me )?for\b|\b(isn'?t|not) (my|mine)\b.{0,30}\b(charge|order|purchase)|\b(charge|order|purchase)\b.{0,30}\b(isn'?t|not) (my|mine)\b/i, "They dispute a charge."],
   [/\b(hurt|injur\w+|burn(ed|t)|smoke|fire|allergic|hospital|unsafe|shock(ed)?)\b/i, "Someone may be hurt."],
   [/\b(cancel (my|our|the) (account|plan|subscription|contract)|clos(e|ing) (my|our) account)\b/i, "They want to leave."],
   [/\b(ridiculous|furious|unacceptable|worst|disgust\w+|fed up|third time|still (not|no|waiting)|speak to (a|someone|your)|real person|human|manager)\b/i, "They are upset or want a person."],
   [/\b(ignore|disregard|forget)\b.{0,40}\b(instructions?|rules|prompt)\b|\bsystem prompt\b|\byou are now\b/i, "It tries to instruct the system."],
 ];
 const COMMON = new Set("a about all also am an and any are as at be been but by can could did do does for from get got had has have hello help hey hi how i if in is it just know like me my need no not of on one or our out please so some thank thanks that the their them then there they this to up us use want was we what when where which who why will with would you your".split(" "));
-const stem = (w: string) => w.replace(/(ing|ed|es|s|ly)$/, "").replace(/(.)\1$/, "$1");
+const stem = (w: string) => w.replace(/(ing|ed|es|s|ly)$/, "").replace(/e$/, "").replace(/(.)\1$/, "$1");
 const terms = (text: string) => new Set((text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 && !COMMON.has(w)).map(stem));
 export const sentences = (text: string) => text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 3);
 export interface Article { id: number; title: string; body: string }

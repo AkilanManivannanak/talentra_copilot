@@ -148,6 +148,8 @@ The model run cost $0.0055 for all 50 replies, about $0.11 per 1,000. All three 
 
 **Before a team relies on it,** they can paste replies they already handled into Results and see what it would have done. Nothing is stored.
 
+**After more hard replies, on December 29.** Trying to fool the rules found bookings the candidate had not agreed to, such as "Friday works, but could we make it 30 minutes later?" and a weekday that did not match its date. Those now go to a person. The rules score 50% with 1 harmful suggestion on the same 50 emails, but one of them had already been seen when the fix was written, so the table keeps the earlier clean score. The model has not been run again since.
+
 To compare models on the same emails, with prices per million tokens from the provider's page: `npm run eval -- --compare claude-haiku-5-5:0.10:0.50,claude-sonnet-5-6:2:10 --write`. It shows accuracy, harmful suggestions, cost per 1,000 replies and typical time.
 
 To repeat the model run: set `ANTHROPIC_API_KEY`, `AI_PRICE_IN` and `AI_PRICE_OUT`, then `npm run eval -- --model --write`.
@@ -206,4 +208,4 @@ The demo is shared and has open sign-in. It holds invented people only, and refr
 
 ## Tests
 
-`npm test` runs 99 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.
+`npm test` runs 131 tests. Set `TEST_DATABASE_URL` to an empty Postgres database to run them on a real server, as CI does.
