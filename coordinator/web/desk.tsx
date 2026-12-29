@@ -16,12 +16,16 @@ export function Desk({ queue, refresh, canWork, selected, select }: { queue: Que
   const [fixing, setFixing] = useState(false);
   const [phrase, setPhrase] = useState("");
   const [notice, setNotice] = useState<{ text: string; bad?: boolean }>();
+  const [ready, setReady] = useState<{ name: string; text: string; copied: boolean }>();
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const opened = useRef(Date.now());
   const box = useRef<HTMLTextAreaElement>(null);
   const spot = useRef<HTMLDivElement>(null);
+  const kept = useRef<HTMLElement>(null);
   const current = selected ?? queue[0]?.id;
+  // Approving happens at the bottom of the page and the reply to send is at the top.
+  useEffect(() => { if (notice && !notice.bad) kept.current?.scrollIntoView({ block: "center" }); }, [notice]);
 
   const load = useCallback(async (id: number) => {
     const d = await api<Detail>(`/api/proposals/${id}`);
@@ -73,7 +77,11 @@ export function Desk({ queue, refresh, canWork, selected, select }: { queue: Que
   const approve = () => run(async () => {
     const { outbox } = await api<{ outbox: { status: string }[] }>(`/api/proposals/${detail!.id}/approve`, "POST", { version: detail!.version, draft, seconds: seconds() });
     if (outbox.some((o) => o.status === "failed")) throw new Error("Approved, but an outside tool did not answer. Retry it from History.");
-    return outbox.some((o) => o.status === "done") ? "Approved. The draft is in Gmail." : "Approved. No outside tools are connected, so nothing was sent.";
+    if (outbox.some((o) => o.status === "done")) return "Approved. The draft is in Gmail.";
+    // Without Gmail the person sends the reply themselves. Browsers may refuse to copy here, so the text also stays on screen.
+    const copied = (await navigator.clipboard?.writeText(draft).then(() => true, () => false)) ?? false;
+    setReady({ name: detail!.name, text: draft, copied });
+    return "Approved. Nothing was sent: paste the reply into your own email.";
   });
   const correct = (intent: string, slot: number | null = null) => run(async () => {
     await api(`/api/proposals/${detail!.id}/correct`, "POST", { version: detail!.version, intent, slot, phrase: phrase || undefined });
@@ -103,6 +111,14 @@ export function Desk({ queue, refresh, canWork, selected, select }: { queue: Que
       </aside>
       <main>
         {notice && <p className={notice.bad ? "slip bad" : "slip"} role="status">{notice.text}</p>}
+        {ready && (
+          <section className="ready" ref={kept} aria-label="Approved reply">
+            <header><h3>Reply to {ready.name}</h3>
+              <button className="primary" onClick={() => void navigator.clipboard?.writeText(ready.text).then(() => setReady({ ...ready, copied: true }), () => {})}>{ready.copied ? "Copied" : "Copy reply"}</button>
+              <button onClick={() => setReady(undefined)}>Done</button></header>
+            <pre tabIndex={0}>{ready.text}</pre>
+          </section>
+        )}
         {!detail ? (
           <div className="empty"><h2>All caught up</h2><p>New replies land in the tray as they arrive.</p></div>
         ) : (
